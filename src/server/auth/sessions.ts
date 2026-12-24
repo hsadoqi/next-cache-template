@@ -1,14 +1,45 @@
-// src/server/auth/session.ts
 import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
+import { forbidden, redirect } from 'next/navigation'
+import { cache } from 'react'
 import 'server-only'
 import { auth } from './auth'
 
-export type CurrentUser = { id: string; name: string }
+export type CurrentUser = {
+  id: string
+  name: string
+  email: string
+  role: string
+}
 
-export async function getCurrentUser(): Promise<CurrentUser> {
-  'use cache: private'
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (!session) redirect('/login')
-  return { id: session.user.id, name: session.user.name }
+// cache() shares one lookup between all components in a render. It keeps
+// nothing between requests, so a revoked session stops working straight away.
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+    // Pages can't set cookies, so renewing here would extend the database row
+    // but not the browser's cookie. <KeepSignedIn /> renews both.
+    query: { disableRefresh: true },
+  })
+  if (!session) return null
+  const { id, name, email, role } = session.user
+  return { id, name, email, role } // only what the UI needs
+})
+
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser()
+  if (!user) redirect('/signin')
+  return user
+}
+
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await requireUser()
+  if (user.role !== 'admin') forbidden()
+  return user
+}
+
+/** How this user can sign in: "credential" is a password, others are providers. */
+export async function getSignInMethods() {
+  await requireUser()
+  const accounts = await auth.api.listUserAccounts({ headers: await headers() })
+  return accounts.map(({ id, providerId }) => ({ id, providerId }))
 }
