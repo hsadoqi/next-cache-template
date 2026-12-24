@@ -1,16 +1,24 @@
 import { env } from '@/env'
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/features/account/password-policy'
 import { drizzleAdapter } from '@better-auth/drizzle-adapter'
 import { betterAuth } from 'better-auth'
 import { nextCookies } from 'better-auth/next-js'
+import { after } from 'next/server'
 import { db } from '../db/client'
 import * as schema from '../db/schema'
 import {
-  accountExistsMessage,
   approveEmailChangeMessage,
+  finishSignUpMessage,
   resetPasswordMessage,
   verifyEmailMessage,
 } from '../email/messages'
 import { sendEmail } from '../email/send-email'
+import { answerExistingSignUp } from './existing-sign-up'
+import {
+  checkNewPassword,
+  reportPasswordChange,
+  sendPasswordChanged,
+} from './password-hooks'
 import { socialProviders } from './social-providers'
 
 const signInUrl = new URL('/signin', env.BETTER_AUTH_URL).href
@@ -21,10 +29,26 @@ export const auth = betterAuth({
     enabled: true,
     // Also makes sign-up answer the same whether or not the email is taken
     requireEmailVerification: true,
-    onExistingUserSignUp: async ({ user }) =>
-      sendEmail(accountExistsMessage(user.email, signInUrl)),
+    onExistingUserSignUp: async ({ user }) => answerExistingSignUp(user),
     sendResetPassword: async ({ user, url }) =>
-      sendEmail(resetPasswordMessage(user.email, url)),
+      sendEmail(
+        user.emailVerified
+          ? resetPasswordMessage(user.email, url)
+          : finishSignUpMessage(user.email, url),
+      ),
+    onPasswordReset: async ({ user }) => {
+      if (user.emailVerified) {
+        after(() => sendPasswordChanged(user.email))
+        return
+      }
+      // Only the owner of the address could open the link, so that confirms it
+      const { internalAdapter } = await auth.$context
+      await internalAdapter.updateUser(user.id, { emailVerified: true })
+    },
+    // password-hooks.ts has the real rules. These only stop Better Auth's own
+    // limits, which count an emoji as two, from refusing what those allow.
+    minPasswordLength: PASSWORD_MIN,
+    maxPasswordLength: PASSWORD_MAX * 4,
     // Whoever knew the old password is signed out too
     revokeSessionsOnPasswordReset: true,
   },
@@ -51,6 +75,16 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 30, // 30 days
     updateAge: 60 * 60 * 24, // extend at most once a day
   },
+  // Only runs in production. In the database, so every server shares the counts
+  // and a restart doesn't clear them.
+  rateLimit: { storage: 'database' },
+  advanced: {
+    ipAddress: { trustedProxies: env.TRUSTED_PROXIES },
+    // Emails go out after the reply. Waiting for them would make the reply
+    // slower for some addresses, which tells who has an account.
+    backgroundTasks: { handler: (promise) => after(promise) },
+  },
+  hooks: { before: checkNewPassword, after: reportPasswordChange },
   // For provider errors that arrive without knowing which page they came from
   onAPIError: { errorURL: signInUrl },
   plugins: [nextCookies()], // must stay last

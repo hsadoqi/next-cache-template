@@ -8,3 +8,4 @@ node_modules/
 .serena/
 .vscode/
 coverage/
+src/features/account/password-blocklist/common-passwords.json

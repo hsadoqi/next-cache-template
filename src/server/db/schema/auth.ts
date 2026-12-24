@@ -1,4 +1,13 @@
-import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core'
 
 // better-auth looks these tables and fields up by name, so keep the names in
 // sync with its core schema when you upgrade it or add plugins.
@@ -59,7 +68,14 @@ export const account = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index('account_user_id_idx').on(table.userId)],
+  (table) => [
+    index('account_user_id_idx').on(table.userId),
+    // One Google or GitHub account can't belong to two users
+    uniqueIndex('account_provider_account_idx').on(
+      table.providerId,
+      table.accountId,
+    ),
+  ],
 )
 
 export const verification = pgTable(
@@ -77,3 +93,11 @@ export const verification = pgTable(
   },
   (table) => [index('verification_identifier_idx').on(table.identifier)],
 )
+
+/** Recent attempts per address and endpoint. Better Auth deletes old rows. */
+export const rateLimit = pgTable('rate_limit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+})

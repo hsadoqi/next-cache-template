@@ -44,6 +44,10 @@ publishes it to every visitor. Use a different one in production.
 People can sign up, confirm their email, sign in, reset a forgotten password,
 and change their name, email and password at `/account`.
 
+New passwords need 15 to 128 characters and can't be on a list of common ones.
+The forms show this while typing and the server enforces it; the rules are in
+`src/features/account/password-policy.ts`. Existing passwords keep working.
+
 The first time, create your settings file:
 
 ```bash
@@ -75,6 +79,24 @@ callback address, with your own domain in production:
   `http://localhost:3000/api/auth/callback/github`
 
 The sign-in page is prebuilt, so build again after you change these.
+
+### Behind your own proxy
+
+Sign-in allows a few attempts per visitor address, in production only. If you run
+your own proxy or load balancer, set `TRUSTED_PROXIES` to its addresses. Without
+it, visitors can fake theirs, or all share one limit. Don't let anyone reach the
+app without going through the proxy.
+
+## Browser tests
+
+```bash
+pnpm db:up
+pnpm test:e2e
+```
+
+These build the app and run it on port 3100 with the test database, so your dev
+server and data are left alone. Stand-ins answer for Google and GitHub. The build
+in `.next` is then a test build: run `pnpm build` again before `pnpm start`.
 
 ## Learn More
 

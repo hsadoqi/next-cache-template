@@ -1,3 +1,4 @@
+import { withNext } from '@/lib/safe-path'
 import { headers } from 'next/headers'
 import { forbidden, redirect } from 'next/navigation'
 import { cache } from 'react'
@@ -27,7 +28,13 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser()
-  if (!user) redirect('/signin')
+  // Someone without a session cookie never gets here: proxy.ts sends them to
+  // /signin. So this session ended, and the page says so. x-return-to is also
+  // from proxy.ts.
+  if (!user) {
+    const returnTo = (await headers()).get('x-return-to')
+    redirect(withNext('/signin?ended=1', returnTo))
+  }
   return user
 }
 

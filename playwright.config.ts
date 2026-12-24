@@ -1,14 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-
-/**
- * Read environment variables from file.
- * https://github.com/motdotla/dotenv
- */
-// import dotenv from 'dotenv';
-// import path from 'path';
-// dotenv.config({ path: path.resolve(__dirname, '.env') });
-
-const baseURL = 'http://localhost:3000'
+import { baseURL, testEnv } from './e2e/env'
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -45,11 +36,18 @@ export default defineConfig({
       dependencies: ['setup'],
     },
   ],
-  /* Build and serve the production app before starting the tests */
+  /* Prepare the test database, then build and serve the production app */
   webServer: {
-    command: 'pnpm build && pnpm start',
+    command: [
+      'pnpm db:migrate',
+      'pnpm exec tsx scripts/seed.ts',
+      'pnpm build',
+      'NODE_OPTIONS="--import ./e2e/fake-providers.mjs" pnpm exec next start -p 3100',
+    ].join(' && '),
+    env: testEnv,
     url: baseURL,
-    timeout: 120_000,
-    reuseExistingServer: !process.env.CI,
+    timeout: 180_000,
+    // Always its own server: an old one could be running different code
+    reuseExistingServer: false,
   },
 })

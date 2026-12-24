@@ -22,6 +22,26 @@ export function resetPasswordMessage(to: string, url: string) {
   })
 }
 
+/** For an account that was started, but whose address was never confirmed. */
+export function finishSignUpMessage(to: string, url: string) {
+  return buildMessage(to, {
+    subject: 'Finish creating your account',
+    body: 'Open this link to confirm that this address is yours and choose your password. It works once, for one hour.',
+    link: { label: 'Choose your password', url },
+    footnote: 'If you didn’t ask for this, you can ignore this email.',
+  })
+}
+
+/** Also sent for a first password, so it doesn't say "changed". */
+export function passwordChangedMessage(to: string, url: string) {
+  return buildMessage(to, {
+    subject: 'Your account has a new password',
+    body: 'The password of your account was just set. If that was you, there is nothing to do.',
+    link: { label: 'It wasn’t me: choose a new password', url },
+    footnote: 'Choosing a new password also signs out every device.',
+  })
+}
+
 /** Sign-up answers the same for a used email, so only its owner learns this. */
 export function accountExistsMessage(to: string, url: string) {
   return buildMessage(to, {
