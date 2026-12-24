@@ -15,6 +15,13 @@
       "when": 1798097500220,
       "tag": "0001_add_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798119863080,
+      "tag": "0002_add_user_role",
+      "breakpoints": true
     }
   ]
 }

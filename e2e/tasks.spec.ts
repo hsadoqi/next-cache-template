@@ -31,7 +31,7 @@ test.describe('signed out', () => {
     page,
   }) => {
     await page.goto('/tasks')
-    await expect(page).toHaveURL(/\/login$/)
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Ftasks$/)
 
     await page
       .getByLabel('Email')
