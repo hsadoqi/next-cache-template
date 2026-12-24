@@ -52,7 +52,7 @@ export default function SiteError({
               Try again
             </Button>
             <Link
-              href="/home"
+              href="/"
               className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
             >
               Go to home

@@ -2,24 +2,35 @@
 import { eq } from 'drizzle-orm'
 import { auth } from '../src/server/auth/auth'
 import { db } from '../src/server/db/client'
-import { tasks, user } from '../src/server/db/schema'
+import { user } from '../src/server/db/schema'
 
-const email = process.env.SEED_EMAIL ?? 'dev@example.com'
+// Better Auth stores emails in lowercase, so look for it that way too
+const email = (process.env.SEED_EMAIL ?? 'dev@example.com').toLowerCase()
 const password = process.env.SEED_PASSWORD ?? 'dev-password-123'
 
 async function main() {
-  const [existing] = await db
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.email, email))
-  const userId =
-    existing?.id ??
-    (await auth.api.signUpEmail({ body: { name: 'Dev', email, password } }))
-      .user.id
+  // Not auth.api.signUpEmail: that emails a link, and nobody can sign in until
+  // it's opened. The seeded user is confirmed from the start.
+  const { internalAdapter, password: hasher } = await auth.$context
 
-  // Only when there are none, so running this twice doesn't add duplicates
-  if ((await db.$count(tasks, eq(tasks.userId, userId))) === 0) {
-    await db.insert(tasks).values({ userId, title: 'Sample task' })
+  // Only when missing, so running this twice is fine
+  if ((await db.$count(user, eq(user.email, email))) === 0) {
+    const { id } = await internalAdapter.createUser(
+      { name: 'Dev', email, emailVerified: true },
+      { method: 'admin' },
+    )
+    await internalAdapter.linkAccount({
+      userId: id,
+      accountId: id,
+      providerId: 'credential',
+      password: await hasher.hash(password),
+    })
+  } else {
+    // Seeded before sign-in required a confirmed email
+    await db
+      .update(user)
+      .set({ emailVerified: true })
+      .where(eq(user.email, email))
   }
   console.log(`Seeded ${email}`)
 }
