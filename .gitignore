@@ -16,9 +16,12 @@
 # next.js
 /.next/
 /out/
+next-env.d.ts
 
 # production
 /build
+.env*.local
+.env*
 
 # misc
 .DS_Store
@@ -38,7 +41,6 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # extensions
 .history
