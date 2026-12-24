@@ -136,7 +136,7 @@ function Section({
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent className="max-w-sm">{children}</CardContent>
+      <CardContent className="max-w-md">{children}</CardContent>
     </Card>
   )
 }
