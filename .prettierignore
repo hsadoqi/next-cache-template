@@ -5,3 +5,7 @@ drizzle/
 node_modules/
 .remember/
 .history/
+.serena/
+.vscode/
+node_modules/
+pnpm-lock.yaml

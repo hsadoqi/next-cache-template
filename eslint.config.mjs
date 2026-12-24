@@ -40,5 +40,7 @@ export default defineConfig([
     'node_modules/**',
     '.history/**',
     '.remember/**',
+    '.serena/**',
+    '.vscode/**',
   ]),
 ])
