@@ -1,36 +1,63 @@
 'use client'
 
-import { FieldFeedback } from '@/components/feedback/field-feedback'
 import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { useActionState } from 'react'
+import { startTransition, useActionState } from 'react'
 import { getAuthError } from '../auth-error'
-import { AccountField } from './account-field'
+import { VERIFY_CALLBACK } from '../verify-callback'
+import { AccountField, NewPasswordField } from './account-field'
+import { ConfirmEmailStep } from './confirm-email-step'
+import { FormResult } from './form-result'
 
-type FormState = { name?: string; email?: string; error?: string }
+type FormState = {
+  name?: string
+  email?: string
+  error?: string
+  created?: boolean
+  changingEmail?: boolean
+}
 
-async function signUp(_previous: FormState, formData: FormData) {
-  const name = String(formData.get('name'))
+/** Without form data: back to the form, to change the email. */
+async function signUp(previous: FormState, formData: FormData | null) {
+  if (!formData) {
+    return { name: previous.name, email: previous.email, changingEmail: true }
+  }
+  const name = String(formData.get('name')).trim()
   const email = String(formData.get('email'))
-  const password = String(formData.get('password'))
+  const password = String(formData.get('newPassword'))
+  if (!name) return { name, email, error: 'Enter your name.' }
 
-  const error = await getAuthError(
-    authClient.signUp.email({ name, email, password }),
+  const failure = await getAuthError(
+    authClient.signUp.email({
+      name,
+      email,
+      password,
+      callbackURL: VERIFY_CALLBACK,
+    }),
   )
-  if (error) return { name, email, error }
-
-  // Signing up also signs in. Full load for the same reason as sign-in.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign('/dashboard')
-  return { name, email }
+  if (failure) return { name, email, error: failure.message }
+  return { name, email, created: true }
 }
 
 export function SignUpForm() {
-  const [state, formAction, pending] = useActionState<FormState, FormData>(
-    signUp,
-    {},
-  )
+  const [state, formAction, pending] = useActionState<
+    FormState,
+    FormData | null
+  >(signUp, {})
+
+  // Also shown when the email already has an account; the email says which
+  if (state.created && state.email) {
+    return (
+      <ConfirmEmailStep
+        email={state.email}
+        title="Check your email"
+        onChangeEmail={() => startTransition(() => formAction(null))}
+      >
+        We sent a link to {state.email}. Open it to finish.
+      </ConfirmEmailStep>
+    )
+  }
 
   return (
     <form action={formAction}>
@@ -39,6 +66,7 @@ export function SignUpForm() {
           name="name"
           label="Name"
           autoComplete="name"
+          maxLength={100}
           defaultValue={state.name}
         />
         <AccountField
@@ -47,14 +75,9 @@ export function SignUpForm() {
           type="email"
           autoComplete="email"
           defaultValue={state.email}
+          autoFocus={state.changingEmail}
         />
-        <AccountField
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-        />
+        <NewPasswordField label="Password" />
         <PendingButton
           type="submit"
           pending={pending}
@@ -63,7 +86,7 @@ export function SignUpForm() {
         >
           Create account
         </PendingButton>
-        <FieldFeedback role="alert" message={state.error} />
+        <FormResult error={state.error} />
       </FieldGroup>
     </form>
   )

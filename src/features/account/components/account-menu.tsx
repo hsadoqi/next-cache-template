@@ -31,7 +31,7 @@ export function AccountMenu({
     const error = await getAuthError(authClient.signOut())
     if (error) {
       setPending(false)
-      feedbackToast.error('Couldn’t sign out', { description: error })
+      feedbackToast.error('Couldn’t sign out', { description: error.message })
       return
     }
     // Full load: Next keeps recent pages in the browser, and those still show

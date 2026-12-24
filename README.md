@@ -39,6 +39,43 @@ copy(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))))
 Never use the secret in client code or give it a `NEXT_PUBLIC_` name: that
 publishes it to every visitor. Use a different one in production.
 
+## Accounts
+
+People can sign up, confirm their email, sign in, reset a forgotten password,
+and change their name, email and password at `/account`.
+
+The first time, create your settings file:
+
+```bash
+cp .env.example .env.local
+pnpm auth:secret
+```
+
+Then start the services and add a user:
+
+```bash
+pnpm db:up       # database and a local mailbox
+pnpm db:migrate
+pnpm db:seed     # dev@example.com / dev-password-123
+```
+
+Nothing is really emailed in development. Read every message at
+[localhost:8026](http://localhost:8026). In production, set `SMTP_URL` and
+`EMAIL_FROM` to your email provider's.
+
+### Google and GitHub
+
+A provider's button appears once both of its values are set in `.env.local`
+(see `.env.example`). Create the app with the provider and register this
+callback address, with your own domain in production:
+
+- [Google](https://console.cloud.google.com/apis/credentials):
+  `http://localhost:3000/api/auth/callback/google`
+- [GitHub](https://github.com/settings/developers):
+  `http://localhost:3000/api/auth/callback/github`
+
+The sign-in page is prebuilt, so build again after you change these.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -8,6 +8,12 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app_dev
     volumes: ['pgdata:/var/lib/postgresql/data']
+    # Over TCP: while it sets itself up, Postgres only answers on its socket
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U app
+      interval: 2s
+      timeout: 3s
+      retries: 30
   db-test:
     image: postgres:17
     ports: ['127.0.0.1:5443:5432']
@@ -16,5 +22,14 @@ services:
       POSTGRES_PASSWORD: app
       POSTGRES_DB: app_test
     tmpfs: ['/var/lib/postgresql/data']
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U app
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  # Catches every email the app sends. Read them at http://localhost:8026
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ['127.0.0.1:1026:1025', '127.0.0.1:8026:8025']
 volumes:
   pgdata: {}
