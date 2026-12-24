@@ -1,3 +1,4 @@
+import { FeedbackToaster } from '@/components/feedback/toast'
 import fonts from '@/fonts'
 import { cn } from '@/lib/utils'
 import '@/styles/globals.css'
@@ -25,7 +26,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         'font-sans',
       )}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        {children}
+        <FeedbackToaster />
+      </body>
     </html>
   )
 }

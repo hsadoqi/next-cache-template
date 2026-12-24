@@ -1,3 +1,5 @@
+import { LoadingState } from '@/components/feedback/loading-state'
+
 export default function RootLoading() {
-  return <p>Loading...</p>
+  return <LoadingState size="lg" />
 }
