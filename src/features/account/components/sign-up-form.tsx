@@ -2,6 +2,7 @@
 
 import { FieldFeedback } from '@/components/feedback/field-feedback'
 import { PendingButton } from '@/components/feedback/pending-button'
+import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
 import { useActionState } from 'react'
 import { getAuthError } from '../auth-error'
@@ -32,37 +33,38 @@ export function SignUpForm() {
   )
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
-      <AccountField
-        name="name"
-        label="Name"
-        autoComplete="name"
-        defaultValue={state.name}
-      />
-      <AccountField
-        name="email"
-        label="Email"
-        type="email"
-        autoComplete="email"
-        defaultValue={state.email}
-      />
-      <AccountField
-        name="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        minLength={8}
-      />
-      <PendingButton
-        type="submit"
-        size="lg"
-        pending={pending}
-        pendingLabel="Creating account…"
-        pendingAnnouncement="Creating account"
-      >
-        Create account
-      </PendingButton>
-      <FieldFeedback role="alert" message={state.error} />
+    <form action={formAction}>
+      <FieldGroup>
+        <AccountField
+          name="name"
+          label="Name"
+          autoComplete="name"
+          defaultValue={state.name}
+        />
+        <AccountField
+          name="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          defaultValue={state.email}
+        />
+        <AccountField
+          name="password"
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          minLength={8}
+        />
+        <PendingButton
+          type="submit"
+          pending={pending}
+          pendingLabel="Creating account…"
+          pendingAnnouncement="Creating account"
+        >
+          Create account
+        </PendingButton>
+        <FieldFeedback role="alert" message={state.error} />
+      </FieldGroup>
     </form>
   )
 }

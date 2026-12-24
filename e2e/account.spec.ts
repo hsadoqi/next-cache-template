@@ -6,7 +6,7 @@ test.use({ storageState: { cookies: [], origins: [] } })
 test('a new member can sign up, is kept out of admin, and can sign out', async ({
   page,
 }) => {
-  await page.goto('/sign-up')
+  await page.goto('/signup')
   await page.getByLabel('Name').fill('Ada')
   await page.getByLabel('Email').fill(`ada-${Date.now()}@example.com`)
   await page.getByLabel('Password').fill('correct-horse-battery')
@@ -22,15 +22,17 @@ test('a new member can sign up, is kept out of admin, and can sign out', async (
   ).toBeVisible()
 
   await page.goto('/dashboard')
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page).toHaveURL(/\/sign-in$/)
+  await page.getByRole('button', { name: 'Account menu for Ada' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Admin' })).toHaveCount(0)
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/signin$/)
 
   await page.goto('/dashboard')
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fdashboard$/)
+  await expect(page).toHaveURL(/\/signin\?next=%2Fdashboard$/)
 })
 
 test('a wrong password keeps the email and explains', async ({ page }) => {
-  await page.goto('/sign-in')
+  await page.goto('/signin')
   await page.getByLabel('Email').fill('nobody@example.com')
   await page.getByLabel('Password').fill('wrong-password')
   await page.getByRole('button', { name: 'Sign in' }).click()
@@ -49,5 +51,5 @@ test('a made-up session cookie does not get past the page', async ({
       { name: 'better-auth.session_token', value: 'made-up', url: baseURL! },
     ])
   await page.goto('/dashboard')
-  await expect(page).toHaveURL(/\/sign-in$/)
+  await expect(page).toHaveURL(/\/signin$/)
 })

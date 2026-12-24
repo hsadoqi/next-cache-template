@@ -21,17 +21,17 @@ test('a blank title is rejected', async ({ page }) => {
 test('a task that does not exist shows the 404 page', async ({ page }) => {
   await page.goto('/tasks/42')
 
-  await expect(page.getByText('Page Not Found')).toBeVisible()
+  await expect(page.getByText('Page not found')).toBeVisible()
 })
 
 test.describe('signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test('tasks redirect to sign-in, which leads back to tasks', async ({
+  test('tasks redirect to signin, which leads back to tasks', async ({
     page,
   }) => {
     await page.goto('/tasks')
-    await expect(page).toHaveURL(/\/sign-in\?next=%2Ftasks$/)
+    await expect(page).toHaveURL(/\/signin\?next=%2Ftasks$/)
 
     await page
       .getByLabel('Email')
