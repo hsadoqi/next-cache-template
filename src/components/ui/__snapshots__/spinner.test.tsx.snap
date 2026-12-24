@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Spinner > matches the snapshot 1`] = `
+<div>
+  <span
+    aria-label="Loading"
+    class="inline-block shrink-0 align-[-0.125em] animate-[spin_0.8s_linear_infinite] rounded-full bg-[conic-gradient(color-mix(in_oklab,currentColor_15%,transparent),currentColor)] mask-[radial-gradient(farthest-side,transparent_calc(100%-var(--spinner-stroke)),black_calc(100%-var(--spinner-stroke)+0.5px))] motion-reduce:animate-pulse size-[1em] [--spinner-stroke:26%]"
+    data-slot="spinner"
+    role="status"
+  />
+</div>
+`;

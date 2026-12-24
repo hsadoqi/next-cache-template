@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`EmptyState > matches the snapshot 1`] = `
+<div>
+  <div
+    class="flex w-full flex-col items-center text-center gap-2 px-6 py-10"
+    data-slot="empty-state"
+  >
+    <p
+      class="text-foreground text-sm font-medium text-balance"
+      data-slot="empty-state-title"
+    >
+      No Data Available
+    </p>
+    <p
+      class="text-muted-foreground max-w-sm text-xs leading-5 text-pretty"
+      data-slot="empty-state-description"
+    >
+      Please check back later for updates.
+    </p>
+  </div>
+</div>
+`;

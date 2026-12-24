@@ -15,6 +15,21 @@ describe('EmptyState', () => {
     expect(screen.getByText(description)).toBeDefined()
   })
 
+  it('makes the title the page heading only for full pages', () => {
+    const { rerender } = render(<EmptyState title="No notes" />)
+    expect(screen.queryByRole('heading')).toBeNull()
+
+    rerender(<EmptyState variant="page" title="No notes" />)
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'No notes' }),
+    ).toBeDefined()
+  })
+
+  it('renders its action', () => {
+    render(<EmptyState title="No notes" action={<button>New note</button>} />)
+    expect(screen.getByRole('button', { name: 'New note' })).toBeDefined()
+  })
+
   it('matches the snapshot', () => {
     const title = 'No Data Available'
     const description = 'Please check back later for updates.'
