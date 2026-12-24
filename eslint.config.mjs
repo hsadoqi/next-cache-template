@@ -42,5 +42,8 @@ export default defineConfig([
     '.remember/**',
     '.serena/**',
     '.vscode/**',
+    'coverage/**',
+    'playwright-report/**',
+    'test-results/**',
   ]),
 ])

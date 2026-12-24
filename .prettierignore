@@ -7,5 +7,4 @@ node_modules/
 .history/
 .serena/
 .vscode/
-node_modules/
-pnpm-lock.yaml
+coverage/
