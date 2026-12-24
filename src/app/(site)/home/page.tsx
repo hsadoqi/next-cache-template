@@ -1,4 +1,6 @@
 import { EmptyState } from '@/components/empty-state'
+import { buttonVariants } from '@/components/ui/button'
+import Link from 'next/link'
 
 export default function HomePage() {
   return (
@@ -9,6 +11,12 @@ export default function HomePage() {
           title="Welcome to the Home Page"
           description="This is a simple empty state."
         />
+        <Link href="/" className={buttonVariants()}>
+          <span aria-hidden="true" className="mr-2">
+            🚀
+          </span>
+          Go Home
+        </Link>
       </main>
     </div>
   )

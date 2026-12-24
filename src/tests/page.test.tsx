@@ -22,4 +22,10 @@ describe('Home Page', () => {
     ).toBeDefined()
     expect(screen.getByText('This is a simple empty state.')).toBeDefined()
   })
+
+  it('exposes "Go Home" as a link, not a button', () => {
+    render(<Page />)
+    const link = screen.getByRole('link', { name: 'Go Home' })
+    expect(link.getAttribute('href')).toBe('/')
+  })
 })

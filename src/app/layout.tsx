@@ -1,26 +1,29 @@
+import fonts from '@/fonts'
+import { cn } from '@/lib/utils'
 import '@/styles/globals.css'
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
-
-const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
 
 export const metadata: Metadata = {
   title: 'Next Cache Template',
+}
+
+const fontVariables = {
+  geistSans: fonts.geistSans.variable,
+  geistMono: fonts.geistMono.variable,
+  inter: fonts.inter.variable,
+  lora: fonts.lora.variable,
 }
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={cn(
+        'h-full',
+        'antialiased',
+        Object.values(fontVariables).join(' '),
+        'font-sans',
+      )}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

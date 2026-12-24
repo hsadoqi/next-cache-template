@@ -20,6 +20,7 @@
       }
     ],
     "paths": {
+      "@/fonts": ["./src/styles/fonts.ts"],
       "@/*": ["./src/*"]
     }
   },
