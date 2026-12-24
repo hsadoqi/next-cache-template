@@ -1,0 +1,7 @@
+.next/
+next-env.d.ts
+pnpm-lock.yaml
+drizzle/
+node_modules/
+.remember/
+.history/

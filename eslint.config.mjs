@@ -1,18 +1,44 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTs from 'eslint-config-next/typescript'
+import prettier from 'eslint-config-prettier/flat'
+import { defineConfig, globalIgnores } from 'eslint/config'
 
-const eslintConfig = defineConfig([
+const dbOnlyThroughDal = {
+  group: ['@/server/db', '@/server/db/*', '**/server/db', '**/server/db/*'],
+  message: 'Reach the database through src/server/dal.',
+}
+const noServerInUi = {
+  group: ['@/server', '@/server/*', '**/server', '**/server/*'],
+  message: 'UI and lib code cannot import server code.',
+}
+
+export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  prettier,
+  {
+    files: ['src/**'],
+    ignores: ['src/server/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [dbOnlyThroughDal] }],
+    },
+  },
+  {
+    // A later block replaces the rule, so this one repeats the database pattern
+    files: ['src/components/**', 'src/lib/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [dbOnlyThroughDal, noServerInUi] },
+      ],
+    },
+  },
   globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
+    '.next/**',
+    'drizzle/**',
+    'next-env.d.ts',
+    'node_modules/**',
+    '.history/**',
+    '.remember/**',
   ]),
-]);
-
-export default eslintConfig;
+])
