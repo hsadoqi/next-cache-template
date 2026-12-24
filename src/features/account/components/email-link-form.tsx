@@ -1,31 +1,36 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { useActionState } from 'react'
+import { currentNext, withNext } from '@/lib/safe-path'
 import { getAuthError } from '../auth-error'
-import { VERIFY_CALLBACK } from '../verify-callback'
+import {
+  CONFIRMATION_LINK_SENT,
+  sendConfirmationLink,
+} from '../confirmation-link'
+import { checkEmail, placeFailure } from '../form-checks'
 import { AccountField } from './account-field'
 import { FormResult } from './form-result'
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
-// "If" on purpose: the server never says whether an email has an account
 const kinds = {
   verify: {
-    send: (email: string) =>
-      authClient.sendVerificationEmail({ email, callbackURL: VERIFY_CALLBACK }),
+    send: sendConfirmationLink,
     button: 'Send a new link',
-    sent: 'If that address still needs confirming, a new link is on its way.',
+    sent: CONFIRMATION_LINK_SENT,
   },
   reset: {
     send: (email: string) =>
-      authClient.requestPasswordReset({ email, redirectTo: '/reset-password' }),
+      authClient.requestPasswordReset({
+        email,
+        redirectTo: withNext('/reset-password', currentNext()),
+      }),
     button: 'Email me a link',
+    // "If" on purpose: the server never says whether an email has an account
     sent: 'If that address has an account, a link is on its way. It works for one hour.',
   },
 }
-
-type FormState = { email?: string; error?: string; sent?: boolean }
 
 /** Asks for an email with a link in it. Submitting again sends another one. */
 export function EmailLinkForm({
@@ -36,38 +41,33 @@ export function EmailLinkForm({
   email?: string
 }) {
   const { send, button, sent } = kinds[kind]
-
-  const [state, formAction, pending] = useActionState(
-    async (_previous: FormState, formData: FormData): Promise<FormState> => {
-      const email = String(formData.get('email'))
-      const failure = await getAuthError(send(email))
-      return failure ? { email, error: failure.message } : { email, sent: true }
+  const form = useAccountForm({
+    validate: (data) => ({ email: checkEmail(data) }),
+    submit: async (data) => {
+      const failure = await getAuthError(send(String(data.get('email'))))
+      return failure ? placeFailure(failure) : { success: sent }
     },
-    { email },
-  )
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
         <AccountField
           name="email"
           label="Email"
           type="email"
           autoComplete="email"
-          defaultValue={state.email}
+          defaultValue={email}
+          error={form.errorOf('email')}
         />
-        <PendingButton
-          type="submit"
-          pending={pending}
+        <SubmitButton
+          pending={form.pending}
           pendingLabel="Sending…"
           pendingAnnouncement="Sending the email"
         >
           {button}
-        </PendingButton>
-        <FormResult
-          error={state.error}
-          success={state.sent ? sent : undefined}
-        />
+        </SubmitButton>
+        <FormResult error={form.error} success={form.success} />
       </FieldGroup>
     </form>
   )

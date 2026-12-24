@@ -1,72 +1,72 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { useActionState, useState } from 'react'
+import { Fragment, useState } from 'react'
 import { getAuthError } from '../auth-error'
-import {
-  AccountField,
-  ConfirmPasswordField,
-  NewPasswordField,
-} from './account-field'
+import { checkFilled, checkNewPassword, placeFailure } from '../form-checks'
 import { CheckboxField } from './checkbox-field'
 import { FormResult } from './form-result'
-
-type FormState = { error?: string; success?: string }
+import { NewPasswordFields } from './new-password-fields'
+import { PasswordField } from './password-field'
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
 export function ChangePasswordForm() {
   const [revokeOtherSessions, setRevokeOtherSessions] = useState(true)
 
-  const [state, formAction, pending] = useActionState(
-    async (_previous: FormState, formData: FormData): Promise<FormState> => {
-      const newPassword = String(formData.get('newPassword'))
-      if (newPassword !== formData.get('confirmPassword')) {
-        return { error: 'The two new passwords don’t match.' }
-      }
+  const form = useAccountForm({
+    validate: (data) => ({
+      currentPassword: checkFilled(
+        data,
+        'currentPassword',
+        'Enter your current password.',
+      ),
+      ...checkNewPassword(data),
+    }),
+    submit: async (data) => {
       const failure = await getAuthError(
         authClient.changePassword({
-          currentPassword: String(formData.get('currentPassword')),
-          newPassword,
+          currentPassword: String(data.get('currentPassword')),
+          newPassword: String(data.get('newPassword')),
           revokeOtherSessions,
         }),
       )
-      if (failure) return { error: failure.message }
+      if (failure) return placeFailure(failure)
       return {
         success: revokeOtherSessions
           ? 'Password changed. Your other devices are signed out.'
           : 'Password changed.',
       }
     },
-    {},
-  )
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
-        <AccountField
-          name="currentPassword"
-          label="Current password"
-          type="password"
-          autoComplete="current-password"
-        />
-        <NewPasswordField />
-        <ConfirmPasswordField />
+        <Fragment key={form.successes}>
+          <PasswordField
+            name="currentPassword"
+            label="Current password"
+            autoComplete="current-password"
+            error={form.errorOf('currentPassword')}
+          />
+          <NewPasswordFields errorOf={form.errorOf} />
+        </Fragment>
         <CheckboxField
           label="Sign out my other devices"
           checked={revokeOtherSessions}
           onCheckedChange={setRevokeOtherSessions}
         />
-        <PendingButton
-          type="submit"
+        <SubmitButton
           className="self-start"
-          pending={pending}
+          pending={form.pending}
           pendingLabel="Saving…"
           pendingAnnouncement="Saving your new password"
         >
           Change password
-        </PendingButton>
-        <FormResult {...state} />
+        </SubmitButton>
+        <FormResult error={form.error} success={form.success} />
       </FieldGroup>
     </form>
   )

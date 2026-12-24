@@ -1,46 +1,45 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { useActionState } from 'react'
+import { currentNext, withNext } from '@/lib/safe-path'
 import { getAuthError } from '../auth-error'
-import { ConfirmPasswordField, NewPasswordField } from './account-field'
+import { checkNewPassword, placeFailure } from '../form-checks'
 import { FormResult } from './form-result'
+import { NewPasswordFields } from './new-password-fields'
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [error, formAction, pending] = useActionState(
-    async (_previous: string | undefined, formData: FormData) => {
-      const newPassword = String(formData.get('newPassword'))
-      if (newPassword !== formData.get('confirmPassword')) {
-        return 'The two passwords don’t match.'
-      }
+  const form = useAccountForm({
+    validate: checkNewPassword,
+    submit: async (data) => {
       const failure = await getAuthError(
-        authClient.resetPassword({ newPassword, token }),
+        authClient.resetPassword({
+          newPassword: String(data.get('newPassword')),
+          token,
+        }),
       )
-      if (failure) return failure.message
+      if (failure) return placeFailure(failure)
 
       // Every session has ended, so load fresh rather than reuse old pages
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign('/signin?reset=done')
+      window.location.assign(withNext('/signin?reset=done', currentNext()))
+      return { leaving: true }
     },
-    undefined,
-  )
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
-        <NewPasswordField />
-        <ConfirmPasswordField />
-        <PendingButton
-          type="submit"
-          pending={pending}
+        <NewPasswordFields errorOf={form.errorOf} />
+        <SubmitButton
+          pending={form.pending}
           pendingLabel="Saving…"
           pendingAnnouncement="Saving your new password"
         >
           Save new password
-        </PendingButton>
-        <FormResult error={error} />
+        </SubmitButton>
+        <FormResult error={form.error} />
       </FieldGroup>
     </form>
   )

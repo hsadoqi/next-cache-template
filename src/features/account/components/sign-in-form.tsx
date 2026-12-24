@@ -1,104 +1,98 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { safePath } from '@/lib/safe-path'
-import Link from 'next/link'
-import { startTransition, useActionState, useState } from 'react'
-import { getAuthError, type AuthFailure } from '../auth-error'
+import { currentNext, safePath } from '@/lib/safe-path'
+import { useState } from 'react'
+import { getAuthError } from '../auth-error'
+import { checkEmail, checkFilled, placeFailure } from '../form-checks'
 import { AccountField } from './account-field'
+import { AuthLink } from './auth-link'
 import { CheckboxField } from './checkbox-field'
-import { ConfirmEmailStep } from './confirm-email-step'
+import { ConfirmEmailAlert } from './confirm-email-alert'
 import { FormResult } from './form-result'
-
-type FormState = {
-  email?: string
-  failure?: AuthFailure
-  changingEmail?: boolean
-}
+import { PasswordField } from './password-field'
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
 export function SignInForm() {
   const [rememberMe, setRememberMe] = useState(true)
+  const [unconfirmed, setUnconfirmed] = useState<string>()
 
-  const [state, formAction, pending] = useActionState(
-    async (
-      previous: FormState,
-      formData: FormData | null,
-    ): Promise<FormState> => {
-      // Without form data: back to the form, to change the email
-      if (!formData) return { email: previous.email, changingEmail: true }
-
-      const email = String(formData.get('email'))
-      const password = String(formData.get('password'))
-
+  const form = useAccountForm({
+    validate: (data) => ({
+      email: checkEmail(data),
+      password: checkFilled(data, 'password', 'Enter your password.'),
+    }),
+    submit: async (data) => {
+      setUnconfirmed(undefined)
+      const email = String(data.get('email'))
       const failure = await getAuthError(
-        authClient.signIn.email({ email, password, rememberMe }),
+        authClient.signIn.email({
+          email,
+          password: String(data.get('password')),
+          rememberMe,
+        }),
       )
-      // React resets the form after an action, so hand the email back
-      if (failure) return { email, failure }
+      // Only sent after a correct password, so this gives nothing away
+      if (failure?.code === 'EMAIL_NOT_VERIFIED') {
+        setUnconfirmed(email)
+        return {}
+      }
+      if (failure) return placeFailure(failure)
 
       // Full load, so nothing from before sign-in is reused
-      const next = new URLSearchParams(window.location.search).get('next')
-      window.location.assign(safePath(next))
-      return { email }
+      window.location.assign(safePath(currentNext()))
+      return { leaving: true }
     },
-    {},
-  )
-
-  // Only sent after a correct password, so this gives nothing away
-  if (state.email && state.failure?.code === 'EMAIL_NOT_VERIFIED') {
-    return (
-      <ConfirmEmailStep
-        email={state.email}
-        title="Confirm your email first"
-        onChangeEmail={() => startTransition(() => formAction(null))}
-      >
-        Open the link we emailed you when you signed up. If you can’t find it,
-        send a new one.
-      </ConfirmEmailStep>
-    )
-  }
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
+        {unconfirmed && (
+          <ConfirmEmailAlert
+            email={unconfirmed}
+            title="Confirm your email first"
+          >
+            Your password is right, but {unconfirmed} isn’t confirmed yet. Open
+            the link we emailed you to finish.
+          </ConfirmEmailAlert>
+        )}
         <AccountField
           name="email"
           label="Email"
           type="email"
           autoComplete="email"
-          defaultValue={state.email}
-          autoFocus={state.changingEmail}
+          error={form.errorOf('email')}
         />
-        <AccountField
+        <PasswordField
           name="password"
           label="Password"
-          type="password"
           autoComplete="current-password"
+          error={form.errorOf('password')}
         />
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <CheckboxField
             label="Keep me signed in"
             checked={rememberMe}
             onCheckedChange={setRememberMe}
           />
-          <Link
+          <AuthLink
             href="/forgot-password"
-            className="text-xs/relaxed underline underline-offset-4"
+            className="text-sm underline underline-offset-4"
           >
             Forgot password?
-          </Link>
+          </AuthLink>
         </div>
-        <PendingButton
-          type="submit"
-          pending={pending}
+        <SubmitButton
+          pending={form.pending}
           pendingLabel="Signing in…"
           pendingAnnouncement="Signing in"
         >
           Sign in
-        </PendingButton>
-        <FormResult error={state.failure?.message} />
+        </SubmitButton>
+        <FormResult error={form.error} />
       </FieldGroup>
     </form>
   )

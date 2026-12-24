@@ -1,64 +1,57 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { useActionState } from 'react'
 import { getAuthError } from '../auth-error'
+import { checkEmail, placeFailure } from '../form-checks'
 import { AccountField } from './account-field'
 import { FormResult } from './form-result'
-
-type FormState = { newEmail?: string; error?: string; sent?: boolean }
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
 export function ChangeEmailForm({ email }: { email: string }) {
-  const [state, formAction, pending] = useActionState(
-    async (_previous: FormState, formData: FormData): Promise<FormState> => {
-      const newEmail = String(formData.get('newEmail'))
-      if (newEmail.toLowerCase() === email.toLowerCase()) {
-        return { newEmail, error: 'That’s already your email address.' }
-      }
+  const form = useAccountForm({
+    validate: (data) => ({
+      email:
+        String(data.get('email')).toLowerCase() === email.toLowerCase()
+          ? 'That’s already your email address.'
+          : checkEmail(data),
+    }),
+    submit: async (data) => {
       const failure = await getAuthError(
         authClient.changeEmail({
-          newEmail,
+          newEmail: String(data.get('email')),
           callbackURL: '/account?notice=email',
         }),
       )
-      return failure
-        ? { newEmail, error: failure.message }
-        : { newEmail, sent: true }
+      if (failure) return placeFailure(failure)
+      return {
+        // "If" on purpose: the server doesn't say when the address is taken,
+        // and sends nothing then
+        success: `If that address isn’t already in use, we sent a link to ${email} to approve the change. Nothing changes until you open it.`,
+      }
     },
-    {},
-  )
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
         <AccountField
-          name="newEmail"
+          name="email"
           label="New email"
           type="email"
           autoComplete="email"
-          defaultValue={state.newEmail}
+          error={form.errorOf('email')}
         />
-        <PendingButton
-          type="submit"
+        <SubmitButton
           className="self-start"
-          pending={pending}
+          pending={form.pending}
           pendingLabel="Sending…"
           pendingAnnouncement="Sending the email"
         >
           Change email
-        </PendingButton>
-        <FormResult
-          error={state.error}
-          success={
-            // "If" on purpose: the server doesn't say when the address is taken,
-            // and sends nothing then
-            state.sent
-              ? `If that address isn’t already in use, we sent a link to ${email} to approve the change. Nothing changes until you open it.`
-              : undefined
-          }
-        />
+        </SubmitButton>
+        <FormResult error={form.error} success={form.success} />
       </FieldGroup>
     </form>
   )

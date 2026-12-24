@@ -1,55 +1,50 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
 import { useRouter } from 'next/navigation'
-import { useActionState } from 'react'
 import { getAuthError } from '../auth-error'
+import { checkName, placeFailure } from '../form-checks'
 import { AccountField } from './account-field'
 import { FormResult } from './form-result'
-
-type FormState = { name: string; error?: string; saved?: boolean }
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
 export function NameForm({ name }: { name: string }) {
   const router = useRouter()
-  const [state, formAction, pending] = useActionState(
-    async (_previous: FormState, formData: FormData): Promise<FormState> => {
-      const name = String(formData.get('name')).trim()
-      if (!name) return { name, error: 'Enter your name.' }
-
-      const failure = await getAuthError(authClient.updateUser({ name }))
-      if (failure) return { name, error: failure.message }
+  const form = useAccountForm({
+    validate: (data) => ({ name: checkName(data) }),
+    submit: async (data) => {
+      const failure = await getAuthError(
+        authClient.updateUser({ name: String(data.get('name')).trim() }),
+      )
+      if (failure) return placeFailure(failure)
       // The header shows the name too, and the server renders it
       router.refresh()
-      return { name, saved: true }
+      return { success: 'Name saved.' }
     },
-    { name },
-  )
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
         <AccountField
           name="name"
           label="Name"
           autoComplete="name"
           maxLength={100}
-          defaultValue={state.name}
+          defaultValue={name}
+          error={form.errorOf('name')}
         />
-        <PendingButton
-          type="submit"
+        <SubmitButton
           className="self-start"
-          pending={pending}
+          pending={form.pending}
           pendingLabel="Saving…"
           pendingAnnouncement="Saving your name"
         >
           Save name
-        </PendingButton>
-        <FormResult
-          error={state.error}
-          success={state.saved ? 'Name saved.' : undefined}
-        />
+        </SubmitButton>
+        <FormResult error={form.error} success={form.success} />
       </FieldGroup>
     </form>
   )

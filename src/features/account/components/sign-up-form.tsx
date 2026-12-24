@@ -1,92 +1,83 @@
 'use client'
 
-import { PendingButton } from '@/components/feedback/pending-button'
 import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
-import { startTransition, useActionState } from 'react'
+import { useState } from 'react'
 import { getAuthError } from '../auth-error'
-import { VERIFY_CALLBACK } from '../verify-callback'
-import { AccountField, NewPasswordField } from './account-field'
-import { ConfirmEmailStep } from './confirm-email-step'
+import { confirmedPage } from '../confirmation-link'
+import {
+  checkEmail,
+  checkName,
+  checkNewPassword,
+  placeFailure,
+} from '../form-checks'
+import { AccountField } from './account-field'
+import { ConfirmEmailAlert } from './confirm-email-alert'
 import { FormResult } from './form-result'
-
-type FormState = {
-  name?: string
-  email?: string
-  error?: string
-  created?: boolean
-  changingEmail?: boolean
-}
-
-/** Without form data: back to the form, to change the email. */
-async function signUp(previous: FormState, formData: FormData | null) {
-  if (!formData) {
-    return { name: previous.name, email: previous.email, changingEmail: true }
-  }
-  const name = String(formData.get('name')).trim()
-  const email = String(formData.get('email'))
-  const password = String(formData.get('newPassword'))
-  if (!name) return { name, email, error: 'Enter your name.' }
-
-  const failure = await getAuthError(
-    authClient.signUp.email({
-      name,
-      email,
-      password,
-      callbackURL: VERIFY_CALLBACK,
-    }),
-  )
-  if (failure) return { name, email, error: failure.message }
-  return { name, email, created: true }
-}
+import { NewPasswordFields } from './new-password-fields'
+import { SubmitButton } from './submit-button'
+import { useAccountForm } from './use-account-form'
 
 export function SignUpForm() {
-  const [state, formAction, pending] = useActionState<
-    FormState,
-    FormData | null
-  >(signUp, {})
+  const [sentTo, setSentTo] = useState<string>()
 
-  // Also shown when the email already has an account; the email says which
-  if (state.created && state.email) {
-    return (
-      <ConfirmEmailStep
-        email={state.email}
-        title="Check your email"
-        onChangeEmail={() => startTransition(() => formAction(null))}
-      >
-        We sent a link to {state.email}. Open it to finish.
-      </ConfirmEmailStep>
-    )
-  }
+  const form = useAccountForm({
+    validate: (data) => ({
+      name: checkName(data),
+      email: checkEmail(data),
+      ...checkNewPassword(data),
+    }),
+    submit: async (data) => {
+      setSentTo(undefined)
+      const email = String(data.get('email'))
+      const failure = await getAuthError(
+        authClient.signUp.email({
+          name: String(data.get('name')).trim(),
+          email,
+          password: String(data.get('newPassword')),
+          callbackURL: confirmedPage(),
+        }),
+      )
+      if (failure) return placeFailure(failure)
+      setSentTo(email)
+      return {}
+    },
+  })
 
   return (
-    <form action={formAction}>
+    <form {...form.formProps}>
       <FieldGroup>
+        {/* The same when the email already has an account: only the message we
+            send there says so, or anyone could test who has one */}
+        {sentTo && (
+          <ConfirmEmailAlert email={sentTo} title="Check your email">
+            We sent a link to {sentTo}. Open it to finish. Wrong address?
+            Correct it below and create the account again.
+          </ConfirmEmailAlert>
+        )}
         <AccountField
           name="name"
           label="Name"
           autoComplete="name"
           maxLength={100}
-          defaultValue={state.name}
+          error={form.errorOf('name')}
         />
         <AccountField
           name="email"
           label="Email"
           type="email"
           autoComplete="email"
-          defaultValue={state.email}
-          autoFocus={state.changingEmail}
+          error={form.errorOf('email')}
         />
-        <NewPasswordField label="Password" />
-        <PendingButton
-          type="submit"
-          pending={pending}
+        <NewPasswordFields label="Password" errorOf={form.errorOf} />
+        <SubmitButton
+          pending={form.pending}
           pendingLabel="Creating account…"
           pendingAnnouncement="Creating account"
         >
           Create account
-        </PendingButton>
-        <FormResult error={state.error} />
+        </SubmitButton>
+        <FormResult error={form.error} />
       </FieldGroup>
     </form>
   )

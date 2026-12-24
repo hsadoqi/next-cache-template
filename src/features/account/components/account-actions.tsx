@@ -1,8 +1,8 @@
 import { buttonVariants } from '@/components/ui/button'
 import { getCurrentUser } from '@/server/auth/sessions'
-import Link from 'next/link'
 import { linksFor } from '../app-links'
 import { AccountMenu } from './account-menu'
+import { AuthLink } from './auth-link'
 
 /** Signed out: links to sign in or up. Signed in: the account menu. */
 export async function AccountActions() {
@@ -11,12 +11,12 @@ export async function AccountActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <Link href="/signin" className={buttonVariants({ variant: 'ghost' })}>
+      <AuthLink href="/signin" className={buttonVariants({ variant: 'ghost' })}>
         Sign in
-      </Link>
-      <Link href="/signup" className={buttonVariants()}>
+      </AuthLink>
+      <AuthLink href="/signup" className={buttonVariants()}>
         Sign up
-      </Link>
+      </AuthLink>
     </div>
   )
 }

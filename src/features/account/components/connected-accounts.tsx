@@ -1,6 +1,7 @@
 'use client'
 
 import { PendingButton } from '@/components/feedback/pending-button'
+import { feedbackToast } from '@/components/feedback/toast'
 import { authClient } from '@/lib/auth-client'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
@@ -55,7 +56,9 @@ function ConnectedAccountRow({
         authClient.unlinkAccount({ accountId }),
       )
       setError(failure?.message)
-      if (!failure) router.refresh()
+      if (failure) return
+      router.refresh()
+      feedbackToast.success(`${name} disconnected`)
     })
 
   return (

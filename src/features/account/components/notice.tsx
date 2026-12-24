@@ -4,14 +4,16 @@ import { Alert, AlertDescription } from '@/components/feedback/alert'
 export function Notice({
   error,
   success,
+  info,
 }: {
   error?: string | null
   success?: string | null
+  info?: string | null
 }) {
-  const text = error ?? success
+  const text = error ?? success ?? info
   if (!text) return null
   return (
-    <Alert tone={error ? 'error' : 'success'}>
+    <Alert tone={error ? 'error' : success ? 'success' : 'info'}>
       {/* The default muted grey is too faint on the red background */}
       <AlertDescription className="text-foreground">{text}</AlertDescription>
     </Alert>

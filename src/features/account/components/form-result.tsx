@@ -14,8 +14,13 @@ export function FormResult({
   return (
     // While both are empty, take back the gap the form leaves around this
     <div className="not-has-[p:not(:empty)]:-mt-4">
-      <FieldFeedback role="alert" message={error} />
-      <FieldFeedback role="status" tone="success" message={success} />
+      <FieldFeedback role="alert" message={error} className="text-sm" />
+      <FieldFeedback
+        role="status"
+        tone="success"
+        message={success}
+        className="text-sm"
+      />
     </div>
   )
 }

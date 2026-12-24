@@ -6,6 +6,14 @@ const optional = z
   .optional()
   .transform((value) => value || undefined)
 
+// "10.0.0.0/8, 203.0.113.7" as a list
+const addresses = z
+  .string()
+  .default('')
+  .transform((value) => value.split(',').map((item) => item.trim()))
+  .transform((items) => items.filter(Boolean))
+  .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()])))
+
 const schema = z
   .object({
     DATABASE_URL: z.url(),
@@ -13,6 +21,7 @@ const schema = z
     BETTER_AUTH_URL: z.url(),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     EMAIL_FROM: z.string().min(1),
+    TRUSTED_PROXIES: addresses,
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
     GITHUB_CLIENT_ID: optional,

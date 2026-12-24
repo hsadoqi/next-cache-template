@@ -19,7 +19,9 @@ export function CheckboxField({
   return (
     <Field orientation="horizontal" className="w-auto">
       <Checkbox id={id} checked={checked} onCheckedChange={onCheckedChange} />
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className="text-sm">
+        {label}
+      </FieldLabel>
     </Field>
   )
 }
