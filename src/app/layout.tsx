@@ -36,7 +36,7 @@ const Footer = () => {
   return (
     <footer className="border-border bg-background flex items-center justify-between border-t p-4">
       <p className="text-muted-foreground text-sm">
-        © 2024 Next Cache Template
+        © 2026 Next Cache Template
       </p>
     </footer>
   )

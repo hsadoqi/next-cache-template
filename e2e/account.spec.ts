@@ -3,7 +3,10 @@ import {
   createAccount,
   emailedLink,
   expect,
+  field,
+  fillNewPassword,
   fillSignUp,
+  NEW_PASSWORD,
   newEmail,
   PASSWORD,
   signedOut,
@@ -54,27 +57,103 @@ test('a new member confirms their email, is kept out of admin, and signs out', a
   await expect(accountMenu(page)).toHaveCount(0)
 })
 
-test('a mistyped email can be corrected at sign-up and sign-in', async ({
+test('sign-up and sign-in say to confirm the email, inside the form', async ({
   page,
 }) => {
   const typo = newEmail('typo')
   await fillSignUp(page, 'Radia', typo)
-  await page.getByRole('button', { name: 'Use a different email' }).click()
-  await expect(page.getByLabel('Name')).toHaveValue('Radia')
-  await expect(page.getByLabel('Email')).toHaveValue(typo)
-  await expect(page.getByLabel('Email')).toBeFocused()
+  await expect(page.getByText(`We sent a link to ${typo}`)).toBeVisible()
 
+  // Everything typed is still there, so a wrong address is quick to correct
+  await expect(field(page, 'Name')).toHaveValue('Radia')
+  await expect(field(page, 'Password')).toHaveValue(PASSWORD)
   const email = newEmail('radia')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(PASSWORD)
+  await field(page, 'Email').fill(email)
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(page.getByText(`We sent a link to ${email}`)).toBeVisible()
+  await emailedLink(email, 'Confirm your email address')
 
   await page.goto('/signin')
   await signIn(page, email)
-  await page.getByRole('button', { name: 'Use a different email' }).click()
-  await expect(page.getByLabel('Email')).toBeFocused()
-  await expect(page.getByLabel('Password')).toBeVisible()
+  await expect(page.getByText(`${email} isn’t confirmed yet`)).toBeVisible()
+  await expect(field(page, 'Password')).toHaveValue(PASSWORD)
+  await page.getByRole('button', { name: 'Resend link' }).click()
+  await expect(page.getByText('a new link is on its way')).toBeVisible()
+  await expect.poll(async () => (await subjectsFor(email)).length).toBe(2)
+
+  await page.goto(await emailedLink(email, 'Confirm your email address'))
+  await expect(page).toHaveURL(/\/dashboard$/)
+})
+
+test('signing up again before confirming gives the account to the inbox owner', async ({
+  page,
+}) => {
+  // A stranger was first, with a password only they know
+  const email = newEmail('owner')
+  const strangers = 'strangers-own-password'
+  await page.request.post('/api/auth/sign-up/email', {
+    data: { name: 'Mallory', email, password: strangers },
+  })
+
+  // The owner sees what every new member sees
+  await fillSignUp(page, 'Grace', email)
+  await expect(page.getByText(`We sent a link to ${email}`)).toBeVisible()
+  await page.goto(await emailedLink(email, 'Finish creating your account'))
+  await fillNewPassword(page, NEW_PASSWORD)
+  await page.getByRole('button', { name: 'Save new password' }).click()
+  await expect(page).toHaveURL(/\/signin\?reset=done$/)
+
+  await signIn(page, email, strangers)
+  await expect(page.getByText('Invalid email or password')).toBeVisible()
+  await signIn(page, email, NEW_PASSWORD)
+  await expect(page).toHaveURL(/\/dashboard$/)
+})
+
+test('the password rules are ticked off while typing', async ({ page }) => {
+  await page.goto('/signup')
+  const rules = page.getByRole('listitem')
+  const password = field(page, 'Password')
+  const confirm = field(page, 'Confirm password')
+
+  await password.pressSequentially('short')
+  await expect(rules.nth(0)).toContainText('(5 of 15)')
+  await expect(rules.nth(0)).toHaveAttribute('data-status', 'pending')
+
+  await password.fill('passwordpassword')
+  await expect(rules.nth(0)).toHaveAttribute('data-status', 'met')
+  await expect(rules.nth(2)).toHaveAttribute('data-status', 'failed')
+
+  await password.fill(PASSWORD)
+  await expect(rules.nth(2)).toHaveAttribute('data-status', 'met')
+  await expect(
+    page.getByText('The password meets every requirement.'),
+  ).toBeAttached()
+
+  await confirm.pressSequentially('corr')
+  await expect(page.getByText(/^The passwords/)).toHaveCount(0)
+  await confirm.pressSequentially('x')
+  await expect(page.getByText('The passwords don’t match.')).toBeVisible()
+  await confirm.fill(PASSWORD)
+  await expect(page.getByText('The passwords match.')).toBeVisible()
+
+  await expect(password).toHaveAttribute('type', 'password')
+  await page.getByRole('button', { name: 'Show password', exact: true }).click()
+  await expect(password).toHaveAttribute('type', 'text')
+})
+
+test('an empty form points at each field, and stops once it is edited', async ({
+  page,
+}) => {
+  await page.goto('/signup')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(field(page, 'Name')).toBeFocused()
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(4)
+  await expect(page.getByText('Enter your name.')).toBeVisible()
+
+  await field(page, 'Name').fill('Ada')
+  await expect(page.getByText('Enter your name.')).toHaveCount(0)
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3)
+  await expect(field(page, 'Name')).toBeFocused()
 })
 
 test('signing up with a used email looks the same, and tells its owner', async ({
@@ -103,7 +182,7 @@ test('a bad link explains itself, and a new one can be sent', async ({
   await expect(page.getByText('That link doesn’t work any more')).toBeVisible()
   await expect(page.getByText('Your email is confirmed')).toHaveCount(0)
 
-  await page.getByLabel('Email').fill(email)
+  await field(page, 'Email').fill(email)
   await page.getByRole('button', { name: 'Send a new link' }).click()
   await expect(page.getByText('a new link is on its way')).toBeVisible()
   await expect
@@ -119,8 +198,8 @@ test('a wrong password keeps the email and explains', async ({ page }) => {
   await signIn(page, 'nobody@example.com', 'wrong-password')
 
   await expect(page.getByText('Invalid email or password')).toBeVisible()
-  await expect(page.getByLabel('Email')).toHaveValue('nobody@example.com')
-  await expect(page.getByLabel('Password')).toHaveValue('')
+  await expect(field(page, 'Email')).toHaveValue('nobody@example.com')
+  await expect(field(page, 'Password')).toHaveValue('wrong-password')
 })
 
 test('a forgotten password can be replaced, once, and signs out everywhere', async ({
@@ -149,23 +228,24 @@ test('a forgotten password can be replaced, once, and signs out everywhere', asy
 
   const link = await emailedLink(email, 'Choose a new password')
   await other.goto(link)
-  await other.getByLabel('New password', { exact: true }).fill('new-password-1')
-  await other.getByLabel('New password again').fill('something-else')
+  await fillNewPassword(other, NEW_PASSWORD)
+  await field(other, 'Confirm new password').fill('something-else')
   await other.getByRole('button', { name: 'Save new password' }).click()
-  await expect(other.getByText('The two passwords don’t match.')).toBeVisible()
+  await expect(other.getByText('The passwords don’t match.')).toHaveCount(1)
+  await expect(field(other, 'Confirm new password')).toBeFocused()
 
-  await other.getByLabel('New password', { exact: true }).fill('new-password-1')
-  await other.getByLabel('New password again').fill('new-password-1')
+  await field(other, 'Confirm new password').fill(NEW_PASSWORD)
   await other.getByRole('button', { name: 'Save new password' }).click()
   await expect(other).toHaveURL(/\/signin\?reset=done$/)
   await expect(other.getByText('Password saved.')).toBeVisible()
+  await emailedLink(email, 'Your account has a new password')
 
   await page.goto('/dashboard')
   await expect(page).toHaveURL(/\/signin/)
 
   await signIn(other, email, PASSWORD)
   await expect(other.getByText('Invalid email or password')).toBeVisible()
-  await signIn(other, email, 'new-password-1')
+  await signIn(other, email, NEW_PASSWORD)
   await expect(other).toHaveURL(/\/dashboard$/)
 
   await page.goto(link)
@@ -180,7 +260,7 @@ test('asking to reset an unknown email says the same and sends nothing', async (
 }) => {
   const email = newEmail('unknown')
   await page.goto('/forgot-password')
-  await page.getByLabel('Email').fill(email)
+  await field(page, 'Email').fill(email)
   await page.getByRole('button', { name: 'Email me a link' }).click()
   await expect(page.getByText('a link is on its way')).toBeVisible()
   await page.waitForTimeout(1_000)
@@ -197,5 +277,6 @@ test('a made-up session cookie does not get past the page', async ({
       { name: 'better-auth.session_token', value: 'made-up', url: baseURL! },
     ])
   await page.goto('/dashboard')
-  await expect(page).toHaveURL(/\/signin$/)
+  await expect(page).toHaveURL(/\/signin\?ended=1$/)
+  await expect(page.getByText('Your session ended.')).toBeVisible()
 })

@@ -1,10 +1,10 @@
-import { AuthCard } from '@/features/account/components/auth-card'
+import { AuthFrame } from '@/features/account/components/auth-frame'
+import { AuthLink } from '@/features/account/components/auth-link'
 import { EmailLinkForm } from '@/features/account/components/email-link-form'
 import { Notice } from '@/features/account/components/notice'
 import { RedirectIfSignedIn } from '@/features/account/components/redirect-if-signed-in'
 import { linkErrorMessage } from '@/features/account/link-error'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Suspense } from 'react'
 
 export const metadata: Metadata = { title: 'Confirm your email' }
@@ -15,23 +15,23 @@ export default function VerifyEmailPage({
   searchParams,
 }: PageProps<'/verify-email'>) {
   return (
-    <AuthCard
+    <AuthFrame
       title="Confirm your email"
       description={
         <>
           Already confirmed?{' '}
-          <Link href="/signin" className="underline underline-offset-4">
+          <AuthLink href="/signin" className="underline underline-offset-4">
             Sign in
-          </Link>
+          </AuthLink>
         </>
       }
     >
-      <RedirectIfSignedIn />
+      <RedirectIfSignedIn searchParams={searchParams} />
       <Suspense>
         <VerifyNotice searchParams={searchParams} />
       </Suspense>
       <EmailLinkForm kind="verify" />
-    </AuthCard>
+    </AuthFrame>
   )
 }
 

@@ -1,11 +1,11 @@
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AuthCard } from '@/features/account/components/auth-card'
+import { AuthFrame } from '@/features/account/components/auth-frame'
+import { AuthLink } from '@/features/account/components/auth-link'
 import { Notice } from '@/features/account/components/notice'
 import { ResetPasswordForm } from '@/features/account/components/reset-password-form'
 import { linkErrorMessage } from '@/features/account/link-error'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { Suspense } from 'react'
 
 export const metadata: Metadata = { title: 'Choose a new password' }
@@ -16,14 +16,14 @@ export default function ResetPasswordPage({
   searchParams,
 }: PageProps<'/reset-password'>) {
   return (
-    <AuthCard
+    <AuthFrame
       title="Choose a new password"
       description="You’ll be signed out everywhere, then sign in with the new one."
     >
       <Suspense fallback={<Skeleton className="h-40 w-full" />}>
         <ResetPassword searchParams={searchParams} />
       </Suspense>
-    </AuthCard>
+    </AuthFrame>
   )
 }
 
@@ -37,9 +37,9 @@ async function ResetPassword({
   return (
     <>
       <Notice error={linkErrorMessage(error ?? 'INVALID_TOKEN')} />
-      <Link href="/forgot-password" className={buttonVariants()}>
+      <AuthLink href="/forgot-password" className={buttonVariants()}>
         Get a new link
-      </Link>
+      </AuthLink>
     </>
   )
 }

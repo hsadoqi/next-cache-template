@@ -1,5 +1,7 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import { randomInt, randomUUID } from 'node:crypto'
+import { Client } from 'pg'
+import { mailbox, testEnv } from './env'
 
 export { expect }
 
@@ -18,10 +20,37 @@ export const signedOut = { cookies: [], origins: [] }
 export const PASSWORD = 'correct-horse-battery'
 export const newEmail = (name: string) => `${name}-${randomUUID()}@example.com`
 
+export const NEW_PASSWORD = 'another-horse-battery'
+
+/**
+ * A field on the open page. Next keeps the page before it in the document,
+ * hidden, and only a search by role leaves that one out.
+ */
+export const field = (page: Page, name: string) =>
+  page.getByRole('textbox', { name, exact: true })
+
+export async function fillNewPassword(
+  page: Page,
+  password: string,
+  label = 'New password',
+) {
+  await field(page, label).fill(password)
+  await field(page, `Confirm ${label.toLowerCase()}`).fill(password)
+}
+
 export const accountMenu = (page: Page) =>
   page.getByRole('button', { name: /^Account menu for/ })
 
-const mailbox = process.env.MAILBOX_URL ?? 'http://localhost:8026'
+/** For what can't be done through the app, like making a session look old. */
+export async function sql(query: string, values: unknown[]) {
+  const client = new Client({ connectionString: testEnv.DATABASE_URL })
+  await client.connect()
+  try {
+    return (await client.query(query, values)).rows
+  } finally {
+    await client.end()
+  }
+}
 
 export async function subjectsFor(to: string): Promise<string[]> {
   const url = `${mailbox}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`
@@ -49,9 +78,9 @@ export async function emailedLink(to: string, subject: string) {
 
 export async function fillSignUp(page: Page, name: string, email: string) {
   await page.goto('/signup')
-  await page.getByLabel('Name').fill(name)
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(PASSWORD)
+  await field(page, 'Name').fill(name)
+  await field(page, 'Email').fill(email)
+  await fillNewPassword(page, PASSWORD, 'Password')
   await page.getByRole('button', { name: 'Create account' }).click()
   await expect(
     page.getByRole('heading', { name: 'Check your email' }),
@@ -69,7 +98,7 @@ export async function createAccount(page: Page, name: string) {
 }
 
 export async function signIn(page: Page, email: string, password = PASSWORD) {
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
+  await field(page, 'Email').fill(email)
+  await field(page, 'Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
 }

@@ -63,7 +63,7 @@ test('signing out lasts, even with the Back button or the old cookie', async ({
   // The session is deleted on the server, not only forgotten by the browser
   await context.addCookies(oldCookies)
   await page.goto('/dashboard')
-  await expect(page).toHaveURL(/\/signin$/)
+  await expect(page).toHaveURL(/\/signin\?ended=1$/)
 })
 
 test('without "Keep me signed in", the cookie ends with the browser', async ({
