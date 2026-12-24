@@ -1,4 +1,4 @@
-import { expect, test as setup } from '@playwright/test'
+import { expect, test as setup } from './test'
 
 // Signs in as the user from `pnpm db:seed` and saves the session, so the other
 // specs start signed in.

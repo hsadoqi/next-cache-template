@@ -129,9 +129,9 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground flex min-h-full flex-col;
   }
   html {
-    @apply font-sans;
+    @apply h-full max-h-screen w-screen max-w-screen font-sans antialiased;
   }
 }

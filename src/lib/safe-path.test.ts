@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { safePath } from './safe-path'
 
 it.each([
-  ['/tasks?tab=1', '/tasks?tab=1'],
+  ['/admin?tab=1', '/admin?tab=1'],
   [null, '/dashboard'],
   ['https://evil.com', '/dashboard'],
   ['//evil.com', '/dashboard'],

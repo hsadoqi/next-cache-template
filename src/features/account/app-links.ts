@@ -6,7 +6,7 @@ type AppLink = { href: Route; label: string; adminOnly?: boolean }
 
 const appLinks: AppLink[] = [
   { href: '/dashboard', label: 'Dashboard' },
-  { href: '/tasks', label: 'Tasks' },
+  { href: '/account', label: 'Account' },
   { href: '/admin', label: 'Admin', adminOnly: true },
 ]
 
