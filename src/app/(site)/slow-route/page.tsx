@@ -1,10 +1,16 @@
 import { buttonVariants } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { cn } from '@/lib/utils'
 import { io } from 'next/cache'
 import Link from 'next/link'
+import { Suspense } from 'react'
 
 // Demo for /loading-states: slow on purpose, so (site)/loading.tsx is visible.
-export default async function SlowRoutePage() {
+export default async function SlowRoutePage({
+  params,
+}: {
+  params: Promise<{ slug: string[] }>
+}) {
   await io()
   await new Promise((resolve) => setTimeout(resolve, 2500))
 
@@ -14,12 +20,15 @@ export default async function SlowRoutePage() {
       <p className="text-muted-foreground">
         While it rendered, you saw the loading screen for this part of the site.
       </p>
-      <Link
-        href="/loading-states"
-        className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
-      >
-        Back to loading states
-      </Link>
+      <Suspense fallback={<Spinner variant="dots" size="sm" />}>
+        <Link
+          prefetch
+          href={'/loading-states'}
+          className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
+        >
+          Back to loading states
+        </Link>
+      </Suspense>
     </main>
   )
 }
