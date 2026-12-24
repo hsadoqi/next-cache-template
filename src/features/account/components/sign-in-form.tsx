@@ -1,51 +1,60 @@
 'use client'
-import { Button } from '@/components/ui/button'
+
+import { FieldFeedback } from '@/components/feedback/field-feedback'
+import { PendingButton } from '@/components/feedback/pending-button'
 import { authClient } from '@/lib/auth-client'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { safePath } from '@/lib/safe-path'
+import { useActionState } from 'react'
+import { getAuthError } from '../auth-error'
+import { AccountField } from './account-field'
+
+type FormState = { email?: string; error?: string }
+
+async function signIn(_previous: FormState, formData: FormData) {
+  const email = String(formData.get('email'))
+  const password = String(formData.get('password'))
+
+  const error = await getAuthError(authClient.signIn.email({ email, password }))
+  // React resets the form after an action, so hand the email back
+  if (error) return { email, error }
+
+  // Full load, so nothing from before sign-in is reused
+  const next = new URLSearchParams(window.location.search).get('next')
+  window.location.assign(safePath(next))
+  return { email }
+}
 
 export function SignInForm() {
-  const router = useRouter()
-  const [error, setError] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
-
-  async function signIn(formData: FormData) {
-    setPending(true)
-    setError(null)
-    const { error } = await authClient.signIn.email({
-      email: String(formData.get('email')),
-      password: String(formData.get('password')),
-    })
-    setPending(false)
-    if (error) {
-      setError(error.message ?? 'Sign-in failed')
-      return
-    }
-    router.push('/home')
-  }
+  const [state, formAction, pending] = useActionState<FormState, FormData>(
+    signIn,
+    {},
+  )
 
   return (
-    <form action={signIn}>
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
+    <form action={formAction} className="flex flex-col gap-4">
+      <AccountField
         name="email"
+        label="Email"
         type="email"
         autoComplete="email"
-        required
+        defaultValue={state.email}
       />
-      <label htmlFor="password">Password</label>
-      <input
-        id="password"
+      <AccountField
         name="password"
+        label="Password"
         type="password"
         autoComplete="current-password"
-        required
       />
-      {error && <p role="alert">{error}</p>}
-      <Button type="submit" disabled={pending}>
-        {pending ? 'Signing in…' : 'Sign in'}
-      </Button>
+      <PendingButton
+        type="submit"
+        size="lg"
+        pending={pending}
+        pendingLabel="Signing in…"
+        pendingAnnouncement="Signing in"
+      >
+        Sign in
+      </PendingButton>
+      <FieldFeedback role="alert" message={state.error} />
     </form>
   )
 }

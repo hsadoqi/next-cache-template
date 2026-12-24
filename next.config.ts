@@ -3,10 +3,12 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
+    authInterrupts: true,
   },
   cacheComponents: true,
   partialPrefetching: true,
   typedRoutes: true,
+
   turbopack: {
     rules: {
       '*.css': {
