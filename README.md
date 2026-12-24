@@ -20,6 +20,25 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Auth secret
+
+better-auth signs sessions with `BETTER_AUTH_SECRET`, which lives in `.env.local`.
+
+```bash
+pnpm auth:secret          # create one if it's missing
+pnpm auth:secret --force  # replace it (signs everyone out)
+```
+
+To make one in the browser instead, open the DevTools console (Cmd+Option+J in
+Chrome on a Mac) and run this. It copies a new key to your clipboard:
+
+```js
+copy(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))))
+```
+
+Never use the secret in client code or give it a `NEXT_PUBLIC_` name: that
+publishes it to every visitor. Use a different one in production.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
