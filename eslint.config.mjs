@@ -2,13 +2,14 @@ import nextVitals from 'eslint-config-next/core-web-vitals'
 import nextTs from 'eslint-config-next/typescript'
 import prettier from 'eslint-config-prettier/flat'
 import { defineConfig, globalIgnores } from 'eslint/config'
+import { noServerInClient } from './eslint/no-server-in-client.mjs'
 
 const dbOnlyThroughDal = {
   group: ['@/server/db', '@/server/db/*', '**/server/db', '**/server/db/*'],
   message: 'Reach the database through src/server/dal.',
 }
 const noServerInUi = {
-  group: ['@/server', '@/server/*', '**/server', '**/server/*'],
+  group: ['@/server', '@/server/*', '**/server', '**/server/*', '@/env'],
   message: 'UI and lib code cannot import server code.',
 }
 
@@ -32,6 +33,12 @@ export default defineConfig([
         { patterns: [dbOnlyThroughDal, noServerInUi] },
       ],
     },
+  },
+  {
+    // Any 'use client' file, wherever it lives (app, features, components...)
+    files: ['src/**/*.{js,jsx,mjs,ts,tsx}'],
+    plugins: { local: { rules: { 'no-server-in-client': noServerInClient } } },
+    rules: { 'local/no-server-in-client': 'error' },
   },
   globalIgnores([
     '.next/**',

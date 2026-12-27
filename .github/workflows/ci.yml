@@ -1,0 +1,46 @@
+name: CI
+
+# Every push to any branch, and every pull request. Playwright stays in its own
+# workflow (playwright.yml) because it needs Docker for Postgres and the mailbox.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request cancels the older run
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Uses the pnpm version pinned in package.json's packageManager field
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck # runs next typegen first, so it works before a build
+      - run: pnpm test:unit
+      - name: Fail if the schema changed without a committed migration
+        run: pnpm db:generate && test -z "$(git status --porcelain drizzle)"
+      - name: Build
+        run: pnpm build
+        # src/env.ts checks these at build time. The build connects to nothing,
+        # so placeholders are enough; never put real secrets here.
+        env:
+          DATABASE_URL: postgres://app:app@localhost:5432/app_build
+          BETTER_AUTH_SECRET: only-for-ci-builds-never-deploy-this-value
+          BETTER_AUTH_URL: http://localhost:3000
+          SMTP_URL: smtp://localhost:1025
+          EMAIL_FROM: CI <ci@example.com>

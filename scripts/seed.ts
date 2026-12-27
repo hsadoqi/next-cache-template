@@ -1,4 +1,6 @@
 // scripts/seed.ts
+// Run with tsx --conditions=react-server (pnpm db:seed does): the server files
+// it loads import 'server-only', which throws under any other condition.
 import { auth } from '../src/server/auth/auth'
 
 // Better Auth stores emails in lowercase, so look for it that way too

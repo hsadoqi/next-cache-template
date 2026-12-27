@@ -65,6 +65,14 @@ pnpm db:migrate
 pnpm db:seed     # dev@example.com / dev-password-123
 ```
 
+Files under `src/server` and `src/env.ts` import `server-only`, so a Client
+Component that reaches them fails the build. A script that loads them outside
+Next needs the same condition Next uses, as `pnpm db:seed` does:
+
+```bash
+pnpm exec tsx --conditions=react-server --env-file=.env.local scripts/your-script.ts
+```
+
 Nothing is really emailed in development. Read every message at
 [localhost:8026](http://localhost:8026). In production, set `SMTP_URL` and
 `EMAIL_FROM` to your email provider's.

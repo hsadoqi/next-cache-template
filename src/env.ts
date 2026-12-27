@@ -1,3 +1,4 @@
+import 'server-only'
 import { z } from 'zod'
 
 // An empty value in .env ("GOOGLE_CLIENT_ID=") counts as not set

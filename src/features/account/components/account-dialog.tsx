@@ -53,9 +53,7 @@ export function AccountDialog({
         if (next || !held) setOpen(next)
       }}
     >
-      <DialogTrigger
-        render={<Button variant="outline" disabled={!hydrated} />}
-      >
+      <DialogTrigger render={<Button variant="outline" disabled={!hydrated} />}>
         {trigger}
       </DialogTrigger>
       {/* Scrolls by itself: the password form is taller than a small phone */}
