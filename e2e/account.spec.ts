@@ -57,14 +57,25 @@ test('a new member confirms their email, is kept out of admin, and signs out', a
   await expect(accountMenu(page)).toHaveCount(0)
 })
 
-test('sign-up and sign-in say to confirm the email, inside the form', async ({
+test('sign-up hides its form until the address needs correcting; sign-in says to confirm', async ({
   page,
 }) => {
   const typo = newEmail('typo')
   await fillSignUp(page, 'Radia', typo)
   await expect(page.getByText(`We sent a link to ${typo}`)).toBeVisible()
 
+  // Only the message is left, including no other ways to sign up
+  await expect(page.getByRole('textbox')).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: /^Continue with/ }),
+  ).toHaveCount(0)
+
   // Everything typed is still there, so a wrong address is quick to correct
+  await page.getByRole('button', { name: 'Use a different address' }).click()
+  await expect(field(page, 'Email')).toBeFocused()
+  await expect(
+    page.getByRole('heading', { name: 'Check your email' }),
+  ).toHaveCount(0)
   await expect(field(page, 'Name')).toHaveValue('Radia')
   await expect(field(page, 'Password')).toHaveValue(PASSWORD)
   const email = newEmail('radia')

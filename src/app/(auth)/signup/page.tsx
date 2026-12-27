@@ -28,8 +28,9 @@ export default function SignUpPage({ searchParams }: PageProps<'/signup'>) {
       <Suspense>
         <SignUpNotice searchParams={searchParams} />
       </Suspense>
-      <SignUpForm />
-      <SocialSignIn providers={enabledProviders} />
+      <SignUpForm>
+        <SocialSignIn providers={enabledProviders} />
+      </SignUpForm>
     </AuthFrame>
   )
 }

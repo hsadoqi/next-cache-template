@@ -4,7 +4,12 @@ import {
   findPasswordShapeProblem,
   passwordMessages,
 } from '@/features/account/password-policy'
-import { APIError, createAuthMiddleware, isAPIError } from 'better-auth/api'
+import {
+  APIError,
+  createAuthMiddleware,
+  getAuthoritativeSessionFromCtx,
+  isAPIError,
+} from 'better-auth/api'
 import { passwordChangedMessage } from '../email/messages'
 import { sendEmail } from '../email/send-email'
 
@@ -16,7 +21,31 @@ const newPasswordField: Record<string, string> = {
 }
 
 /** The forms check too, but only this can't be skipped. */
-export const checkNewPassword = createAuthMiddleware(async (ctx) => {
+export const checkPasswords = createAuthMiddleware(async (ctx) => {
+  if (ctx.path === '/change-email') {
+    // Better Auth only asks for a session here, so a browser left open would be
+    // enough. Without a session it refuses by itself.
+    const session = await getAuthoritativeSessionFromCtx(ctx)
+    if (!session) return
+    const { internalAdapter, password: hasher } = ctx.context
+    const account = await internalAdapter.findCredentialAccount(session.user.id)
+    // Someone who only signs in with a provider has none to give. The link to
+    // their current address still has to be opened.
+    if (!account?.password) return
+    const given: unknown = ctx.body?.currentPassword
+    const correct =
+      typeof given === 'string' &&
+      given.length <= hasher.config.maxPasswordLength &&
+      (await hasher.verify({ hash: account.password, password: given }))
+    if (!correct) {
+      throw new APIError('BAD_REQUEST', {
+        code: 'INVALID_PASSWORD',
+        message: 'Invalid password',
+      })
+    }
+    return
+  }
+
   const password = ctx.body?.[newPasswordField[ctx.path] ?? '']
   if (typeof password !== 'string') return
 

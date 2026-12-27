@@ -5,6 +5,7 @@ import {
   createAccount,
   emailedLink,
   expect,
+  field,
   fillNewPassword,
   newEmail,
   PASSWORD,
@@ -47,6 +48,27 @@ async function answerAs(
     },
   )
 }
+
+test('a provider-only member confirms an email change through both inboxes', async ({
+  page,
+}) => {
+  const email = newEmail('grace')
+  const next = newEmail('grace-new')
+  await answerAs(page, person(email))
+  await page.goto('/account')
+  await page.getByRole('button', { name: 'Continue with Google' }).click()
+  await expect(page).toHaveURL(/\/account$/)
+
+  await page.getByRole('button', { name: 'Change email' }).click()
+  await expect(field(page, 'New email')).toBeVisible()
+  await expect(field(page, 'Current password')).toHaveCount(0)
+  await field(page, 'New email').fill(next)
+  await page.getByRole('button', { name: 'Change email' }).click()
+
+  await page.goto(await emailedLink(email, 'Approve your new email address'))
+  await page.goto(await emailedLink(next, 'Confirm your email address'))
+  await expect(page.getByText(next, { exact: true })).toBeVisible()
+})
 
 for (const name of ['Google', 'GitHub']) {
   test(`${name}: join, set a password, disconnect and connect again`, async ({
@@ -120,6 +142,9 @@ test('only an account with the same email can be connected, to one user', async 
 
   await answerAs(page, person(email))
   await page.getByRole('button', { name: 'Connect GitHub' }).click()
+  await expect(page.getByText('Connected. You can sign in')).toBeVisible({
+    timeout: 15_000,
+  })
   await expect(
     page.getByRole('button', { name: 'Disconnect GitHub' }),
   ).toBeEnabled()

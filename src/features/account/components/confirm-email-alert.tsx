@@ -15,15 +15,18 @@ import {
   sendConfirmationLink,
 } from '../confirmation-link'
 
-/** Inside the sign-up or sign-in form, while the email needs confirming. */
+/** On sign-up and sign-in, while the email needs confirming. */
 export function ConfirmEmailAlert({
   email,
   title,
   children,
+  action,
 }: {
   email: string
   title: string
   children: React.ReactNode
+  /** Another button, beside Resend link. */
+  action?: React.ReactNode
 }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
@@ -64,6 +67,7 @@ export function ConfirmEmailAlert({
         >
           Resend link
         </PendingButton>
+        {action}
       </AlertActions>
       <FieldFeedback role="alert" message={error} />
       <FieldFeedback

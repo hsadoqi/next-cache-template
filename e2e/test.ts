@@ -69,7 +69,14 @@ export async function emailedLink(to: string, subject: string) {
         id = (await reply.json()).messages[0]?.ID
         return id
       },
-      { message: `No "${subject}" email for ${to}. Did you run pnpm db:up?` },
+      {
+        message: `No "${subject}" email for ${to}. Did you run pnpm db:up?`,
+        // Auth emails run through Next.js `after()`: the response deliberately
+        // finishes before SMTP work so account existence cannot be inferred
+        // from response time. Allow that work to reach Mailpit while several
+        // browser flows are exercising the test server in parallel.
+        timeout: 15_000,
+      },
     )
     .toBeDefined()
   const { Text } = await (await fetch(`${mailbox}/api/v1/message/${id}`)).json()

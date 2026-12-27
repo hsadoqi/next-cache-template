@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { authClient } from '@/lib/auth-client'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { ArrowDown01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import Link from 'next/link'
@@ -24,6 +25,7 @@ export function AccountMenu({
   name: string
   links: ReturnType<typeof linksFor>
 }) {
+  const hydrated = useHydrated()
   const [pending, setPending] = useState(false)
 
   async function signOut() {
@@ -43,7 +45,7 @@ export function AccountMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" />}
+        render={<Button variant="ghost" disabled={!hydrated} />}
         aria-label={`Account menu for ${name}`}
       >
         <span className="max-w-40 truncate">{name}</span>

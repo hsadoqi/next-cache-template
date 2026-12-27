@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import {
   accountMenu,
   createAccount,
@@ -48,12 +49,21 @@ test('changing the password checks the old one and signs out other devices', asy
     await page.getByRole('button', { name: 'Change password' }).click()
   }
   await page.goto('/account')
+  // Only the name can be edited on the page itself
+  await expect(page.getByRole('textbox')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Change password' }).click()
+  await expectAutofill(page, email)
   await change('not-my-password')
   await expect(
     page.getByText('That isn’t your current password.'),
   ).toBeVisible()
   await change(PASSWORD)
-  await expect(page.getByText('Password changed.')).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Change your' })).toHaveCount(0)
+  await expect(
+    page.getByText('Your other devices are signed out.').first(),
+  ).toBeVisible()
+  // Nothing typed is kept for the next time
+  await page.getByRole('button', { name: 'Change password' }).click()
   await expect(field(page, 'Current password')).toHaveValue('')
   await expect(field(page, 'New password')).toHaveValue('')
   await emailedLink(email, 'Your account has a new password')
@@ -75,22 +85,33 @@ test('a new email needs a link from the old address, then the new one', async ({
   const next = newEmail('emmy-new')
   await page.goto('/account')
 
+  await page.getByRole('button', { name: 'Change email' }).click()
+  await expectAutofill(page, email)
   await field(page, 'New email').fill(email)
   await page.getByRole('button', { name: 'Change email' }).click()
   await expect(
     page.getByText('That’s already your email address.'),
   ).toBeVisible()
+  await expect(page.getByText('Enter your current password.')).toBeVisible()
 
   await field(page, 'New email').fill(next)
+  await field(page, 'Current password').fill('not-my-password')
+  await page.getByRole('button', { name: 'Change email' }).click()
+  await expect(
+    page.getByText('That isn’t your current password.'),
+  ).toBeVisible()
+  await field(page, 'Current password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Change email' }).click()
   await expect(page.getByText(`we sent a link to ${email}`)).toBeVisible()
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('dialog', { name: 'Change your' })).toHaveCount(0)
 
   await page.goto(await emailedLink(email, 'Approve your new email address'))
   await expect(page.getByText('Thanks, that link worked')).toBeVisible()
-  await expect(page.getByText(`You sign in with ${email}`)).toBeVisible()
+  await expect(page.getByText(email, { exact: true })).toBeVisible()
 
   await page.goto(await emailedLink(next, 'Confirm your email address'))
-  await expect(page.getByText(`You sign in with ${next}`)).toBeVisible()
+  await expect(page.getByText(next, { exact: true })).toBeVisible()
 
   await page.context().clearCookies()
   await page.goto('/signin')
@@ -106,7 +127,9 @@ test('a new email that is taken is not given away, and nothing is promised', asy
   const email = await createAccount(page, 'Chien')
 
   await page.goto('/account')
+  await page.getByRole('button', { name: 'Change email' }).click()
   await field(page, 'New email').fill(taken)
+  await field(page, 'Current password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Change email' }).click()
   await expect(
     page.getByText('If that address isn’t already in use'),
@@ -124,3 +147,13 @@ test('a provider that failed explains itself without repeating the address', asy
   await expect(page.getByText('That didn’t work.')).toBeVisible()
   await expect(page.getByText('555-0100')).toHaveCount(0)
 })
+
+/** What a password manager needs to fill the right saved password. */
+async function expectAutofill(page: Page, email: string) {
+  const form = page.getByRole('dialog').locator('form')
+  await expect(form.locator('[autocomplete="username"]')).toHaveValue(email)
+  await expect(field(page, 'Current password')).toHaveAttribute(
+    'autocomplete',
+    'current-password',
+  )
+}

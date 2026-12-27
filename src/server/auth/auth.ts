@@ -15,7 +15,7 @@ import {
 import { sendEmail } from '../email/send-email'
 import { answerExistingSignUp } from './existing-sign-up'
 import {
-  checkNewPassword,
+  checkPasswords,
   reportPasswordChange,
   sendPasswordChanged,
 } from './password-hooks'
@@ -81,10 +81,11 @@ export const auth = betterAuth({
   advanced: {
     ipAddress: { trustedProxies: env.TRUSTED_PROXIES },
     // Emails go out after the reply. Waiting for them would make the reply
-    // slower for some addresses, which tells who has an account.
+    // slower for some addresses, which tells who has an account. Next's
+    // request lifetime keeps this work alive, but it is not a durable queue.
     backgroundTasks: { handler: (promise) => after(promise) },
   },
-  hooks: { before: checkNewPassword, after: reportPasswordChange },
+  hooks: { before: checkPasswords, after: reportPasswordChange },
   // For provider errors that arrive without knowing which page they came from
   onAPIError: { errorURL: signInUrl },
   plugins: [nextCookies()], // must stay last

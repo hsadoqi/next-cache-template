@@ -30,7 +30,6 @@ export function useAccountForm({
   const [pending, setPending] = useState(false)
   const [outcome, setOutcome] = useState<Outcome>({})
   const [edited, setEdited] = useState<string[]>([])
-  const [successes, setSuccesses] = useState(0)
 
   // Only after a submit: `outcome` doesn't change while someone types
   useEffect(() => {
@@ -66,7 +65,6 @@ export function useAccountForm({
     setOutcome({})
     const result = await submit(data)
     setOutcome(result)
-    if (result.success) setSuccesses((count) => count + 1)
     if (result.leaving) return
     busy.current = false
     setPending(false)
@@ -92,8 +90,6 @@ export function useAccountForm({
     pending,
     error: outcome.error,
     success: outcome.success,
-    /** Use as a key to empty fields after each success. */
-    successes,
     errorOf: (name: string) =>
       edited.includes(name) ? undefined : outcome.fields?.[name],
   }

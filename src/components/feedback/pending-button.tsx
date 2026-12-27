@@ -3,6 +3,7 @@
 import * as React from 'react'
 
 import { cn } from '@/lib/utils'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { useMinimumPending } from '@/hooks/use-minimum-pending'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -41,9 +42,11 @@ export function PendingButton({
   pendingAnnouncement,
   children,
   className,
+  disabled,
   onClick,
   ...props
 }: PendingButtonProps) {
+  const hydrated = useHydrated()
   const showPending = useMinimumPending(pending)
 
   const handleClick: PendingButtonProps['onClick'] = (event) => {
@@ -59,6 +62,7 @@ export function PendingButton({
     <>
       <Button
         {...props}
+        disabled={!hydrated || disabled}
         aria-disabled={showPending || undefined}
         data-pending={showPending || undefined}
         onClick={handleClick}

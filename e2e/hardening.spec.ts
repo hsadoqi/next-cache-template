@@ -13,6 +13,7 @@ import {
   signedOut,
   signIn,
   sql,
+  subjectsFor,
   test,
 } from './test'
 
@@ -185,6 +186,21 @@ test('the server refuses weak passwords, whatever the form does', async ({
   expect(await refusal('ab'.repeat(65))).toBe('PASSWORD_TOO_LONG')
   // 128 characters, though JavaScript counts 256
   expect(await refusal('🐎🔋'.repeat(64))).toBe(null)
+})
+
+test('the server wants the password for a new email, whatever the form does', async ({
+  page,
+}) => {
+  const email = await createAccount(page, 'Open')
+  for (const currentPassword of [undefined, 'not-my-password']) {
+    const reply = await page.request.post('/api/auth/change-email', {
+      data: { newEmail: newEmail('thief'), currentPassword },
+      headers: { origin: baseURL },
+    })
+    expect(reply.status()).toBe(400)
+    expect((await reply.json()).code).toBe('INVALID_PASSWORD')
+  }
+  expect(await subjectsFor(email)).toEqual(['Confirm your email address'])
 })
 
 test('signing out in one tab closes the other', async ({ page, context }) => {

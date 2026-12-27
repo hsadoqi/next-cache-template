@@ -42,7 +42,9 @@ publishes it to every visitor. Use a different one in production.
 ## Accounts
 
 People can sign up, confirm their email, sign in, reset a forgotten password,
-and change their name, email and password at `/account`.
+and change their name, email and password at `/account`. Changing the email or
+password asks credential users for their current password; provider-only users
+confirm an email change through their current inbox instead.
 
 New passwords need 15 to 128 characters and can't be on a list of common ones.
 The forms show this while typing and the server enforces it; the rules are in

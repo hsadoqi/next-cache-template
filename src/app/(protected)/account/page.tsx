@@ -6,12 +6,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { ChangeEmailForm } from '@/features/account/components/change-email-form'
-import { ChangePasswordForm } from '@/features/account/components/change-password-form'
+import { ChangeEmailDialog } from '@/features/account/components/change-email-form'
+import { ChangePasswordDialog } from '@/features/account/components/change-password-form'
 import { ConnectedAccounts } from '@/features/account/components/connected-accounts'
-import { EmailLinkForm } from '@/features/account/components/email-link-form'
 import { NameForm } from '@/features/account/components/name-form'
 import { Notice } from '@/features/account/components/notice'
+import { SetPasswordButton } from '@/features/account/components/set-password-button'
 import { linkErrorMessage } from '@/features/account/link-error'
 import { providerNames, type Provider } from '@/features/account/providers'
 import { getSignInMethods, requireUser } from '@/server/auth/sessions'
@@ -73,19 +73,10 @@ async function AccountSettings() {
         <NameForm name={user.name} />
       </Section>
 
-      <Section
-        title="Email"
-        description={
-          <>
-            You sign in with{' '}
-            <strong className="text-foreground wrap-anywhere">
-              {user.email}
-            </strong>
-            .
-          </>
-        }
-      >
-        <ChangeEmailForm email={user.email} />
+      <Section title="Email" description="You sign in with this address.">
+        <SettingRow value={user.email}>
+          <ChangeEmailDialog email={user.email} hasPassword={hasPassword} />
+        </SettingRow>
       </Section>
 
       {hasPassword ? (
@@ -93,14 +84,24 @@ async function AccountSettings() {
           title="Password"
           description="You need your current one to change it."
         >
-          <ChangePasswordForm />
+          <SettingRow
+            value={
+              <>
+                {/* Decoration: always the same length, whatever the password */}
+                <span aria-hidden>••••••••••••</span>
+                <span className="sr-only">Password is set</span>
+              </>
+            }
+          >
+            <ChangePasswordDialog email={user.email} />
+          </SettingRow>
         </Section>
       ) : (
         <Section
           title="Password"
           description="You don’t have one yet. We’ll email you a link to set it."
         >
-          <EmailLinkForm kind="reset" email={user.email} />
+          <SetPasswordButton email={user.email} />
         </Section>
       )}
 
@@ -138,5 +139,21 @@ function Section({
       </CardHeader>
       <CardContent className="max-w-md">{children}</CardContent>
     </Card>
+  )
+}
+
+/** What is saved now, beside the button that changes it. */
+function SettingRow({
+  value,
+  children,
+}: {
+  value: React.ReactNode
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <p className="min-w-0 text-sm font-medium wrap-anywhere">{value}</p>
+      {children}
+    </div>
   )
 }
