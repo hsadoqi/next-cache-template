@@ -40,7 +40,8 @@ export default defineConfig({
   webServer: {
     command: [
       'pnpm db:migrate',
-      'pnpm exec tsx scripts/seed.ts',
+      // react-server makes the 'server-only' import a no-op, as it is in Next
+      'pnpm exec tsx --conditions=react-server scripts/seed.ts',
       'pnpm build',
       'NODE_OPTIONS="--import ./e2e/fake-providers.mjs" pnpm exec next start -p 3100',
     ].join(' && '),

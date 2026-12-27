@@ -20,7 +20,7 @@
     "db:up": "docker compose up -d --wait",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "db:seed": "tsx --conditions=react-server --env-file=.env.local scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
     "auth:secret": "node scripts/auth-secret.mjs",
     "ui:add": "pnpm dlx shadcn@latest add"

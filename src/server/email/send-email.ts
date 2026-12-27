@@ -1,8 +1,7 @@
 import { env } from '@/env'
 import { after } from 'next/server'
 import { createTransport } from 'nodemailer'
-
-// No 'server-only' here: scripts/seed.ts imports auth.ts outside Next.
+import 'server-only'
 
 export type EmailMessage = {
   to: string
