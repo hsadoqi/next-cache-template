@@ -4,6 +4,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { authClient } from '@/lib/auth-client'
 import { useRouter } from 'next/navigation'
 import { getAuthError } from '../auth-error'
+import { NAME_MAX } from '../name-policy'
 import { checkName, placeFailure } from '../form-checks'
 import { AccountField } from './account-field'
 import { FormResult } from './form-result'
@@ -32,7 +33,7 @@ export function NameForm({ name }: { name: string }) {
           name="name"
           label="Name"
           autoComplete="name"
-          maxLength={100}
+          maxLength={NAME_MAX}
           defaultValue={name}
           error={form.errorOf('name')}
         />

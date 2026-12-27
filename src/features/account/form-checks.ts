@@ -1,4 +1,5 @@
 import type { AuthFailure } from './auth-error'
+import { findNameProblem, nameMessages } from './name-policy'
 import { findPasswordShapeProblem, passwordMessages } from './password-policy'
 
 /** What is wrong with each field, by the field's name. */
@@ -14,7 +15,10 @@ export function checkEmail(data: FormData) {
 }
 
 export function checkName(data: FormData) {
-  return String(data.get('name')).trim() ? undefined : 'Enter your name.'
+  const name = String(data.get('name')).trim()
+  if (!name) return 'Enter your name.'
+  const problem = findNameProblem(name)
+  return problem ? nameMessages[problem] : undefined
 }
 
 /** For a password that already exists: the rules for new ones don't apply. */
@@ -39,6 +43,7 @@ export function checkNewPassword(data: FormData): FieldErrors {
 
 const fieldOfCode: Record<string, string> = {
   INVALID_EMAIL: 'email',
+  NAME_TOO_LONG: 'name',
   INVALID_PASSWORD: 'currentPassword',
   PASSWORD_TOO_SHORT: 'newPassword',
   PASSWORD_TOO_LONG: 'newPassword',

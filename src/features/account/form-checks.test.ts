@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
-import { checkEmail, checkNewPassword, placeFailure } from './form-checks'
+import {
+  checkEmail,
+  checkName,
+  checkNewPassword,
+  placeFailure,
+} from './form-checks'
 
 function form(values: Record<string, string>) {
   const data = new FormData()
@@ -12,6 +17,18 @@ test('catches slips in an email address', () => {
   for (const email of ['', 'ada', 'ada@example', 'ada @example.com']) {
     expect(checkEmail(form({ email }))).toBeDefined()
   }
+})
+
+test('asks for a name, and not too long a one', () => {
+  expect(checkName(form({ name: 'Ada' }))).toBeUndefined()
+  expect(checkName(form({ name: '   ' }))).toContain('Enter your name')
+  expect(checkName(form({ name: 'a'.repeat(101) }))).toContain('at most 100')
+})
+
+test('puts a refusal of the name beside the name field', () => {
+  expect(placeFailure({ code: 'NAME_TOO_LONG', message: 'Long.' })).toEqual({
+    fields: { name: 'Long.' },
+  })
 })
 
 test('checks a new password and its repeat', () => {
