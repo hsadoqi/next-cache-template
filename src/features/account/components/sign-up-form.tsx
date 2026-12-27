@@ -13,6 +13,7 @@ import {
   checkNewPassword,
   placeFailure,
 } from '../form-checks'
+import { NAME_MAX } from '../name-policy'
 import { AccountField } from './account-field'
 import { ConfirmEmailAlert } from './confirm-email-alert'
 import { FormResult } from './form-result'
@@ -84,7 +85,7 @@ export function SignUpForm({ children }: { children?: React.ReactNode }) {
               name="name"
               label="Name"
               autoComplete="name"
-              maxLength={100}
+              maxLength={NAME_MAX}
               error={form.errorOf('name')}
             />
             <AccountField

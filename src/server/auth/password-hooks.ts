@@ -1,4 +1,5 @@
 import { env } from '@/env'
+import { findNameProblem, nameMessages } from '@/features/account/name-policy'
 import { isCommonPassword } from '@/features/account/password-blocklist/is-common-password'
 import {
   findPasswordShapeProblem,
@@ -20,8 +21,19 @@ const newPasswordField: Record<string, string> = {
   '/change-password': 'newPassword',
 }
 
+// Where a name comes in. Provider sign-ups take the name from the provider.
+const namePaths = new Set(['/sign-up/email', '/update-user'])
+
 /** The forms check too, but only this can't be skipped. */
-export const checkPasswords = createAuthMiddleware(async (ctx) => {
+export const checkInput = createAuthMiddleware(async (ctx) => {
+  const name: unknown = ctx.body?.name
+  if (namePaths.has(ctx.path) && typeof name === 'string') {
+    const code = findNameProblem(name)
+    if (code) {
+      throw new APIError('BAD_REQUEST', { code, message: nameMessages[code] })
+    }
+  }
+
   if (ctx.path === '/change-email') {
     // Better Auth only asks for a session here, so a browser left open would be
     // enough. Without a session it refuses by itself.

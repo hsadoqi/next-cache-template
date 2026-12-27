@@ -188,6 +188,29 @@ test('the server refuses weak passwords, whatever the form does', async ({
   expect(await refusal('🐎🔋'.repeat(64))).toBe(null)
 })
 
+test('the server refuses a name that is too long, whatever the form does', async ({
+  request,
+}) => {
+  const tooLong = 'n'.repeat(101)
+  const signUp = await request.post('/api/auth/sign-up/email', {
+    data: { name: tooLong, email: newEmail('long'), password: PASSWORD },
+  })
+  expect(signUp.status()).toBe(400)
+  expect((await signUp.json()).code).toBe('NAME_TOO_LONG')
+
+  // As the user from pnpm db:seed. The request is refused, so nothing changes.
+  const signIn = await request.post('/api/auth/sign-in/email', {
+    data: { email: 'dev@example.com', password: 'dev-password-123' },
+  })
+  expect(signIn.ok()).toBe(true)
+  const rename = await request.post('/api/auth/update-user', {
+    data: { name: tooLong },
+    headers: { origin: baseURL },
+  })
+  expect(rename.status()).toBe(400)
+  expect((await rename.json()).code).toBe('NAME_TOO_LONG')
+})
+
 test('the server wants the password for a new email, whatever the form does', async ({
   page,
 }) => {

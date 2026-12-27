@@ -16,7 +16,7 @@ import {
 import { sendEmail } from '../email/send-email'
 import { answerExistingSignUp } from './existing-sign-up'
 import {
-  checkPasswords,
+  checkInput,
   reportPasswordChange,
   sendPasswordChanged,
 } from './password-hooks'
@@ -86,7 +86,7 @@ export const auth = betterAuth({
     // request lifetime keeps this work alive, but it is not a durable queue.
     backgroundTasks: { handler: (promise) => after(promise) },
   },
-  hooks: { before: checkPasswords, after: reportPasswordChange },
+  hooks: { before: checkInput, after: reportPasswordChange },
   // For provider errors that arrive without knowing which page they came from
   onAPIError: { errorURL: signInUrl },
   plugins: [nextCookies()], // must stay last
